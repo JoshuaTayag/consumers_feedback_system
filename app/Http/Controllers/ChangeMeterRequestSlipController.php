@@ -221,6 +221,7 @@ class ChangeMeterRequestSlipController extends Controller
     $changeMeterSlip = ChangeMeterRequestSlip::find($request->request_slip_id);
     $changeMeterSlip->status = 3; // Set status to rejected
     $changeMeterSlip->rejection_remarks = $request->rejection_reason;
+    $changeMeterSlip->rejected_by = Auth::id();
     $changeMeterSlip->save();
 
     return redirect()->route('change-meter-request-slip.index')->with('success', 'Change Meter Request Slip updated successfully.');
@@ -228,7 +229,7 @@ class ChangeMeterRequestSlipController extends Controller
 
   public function fetchSlip($id)
   {
-    $slip = ChangeMeterRequestSlip::with(['municipality', 'barangay', 'changeMeterRequest.area', 'changeMeterRequest.feeder', 'changeMeterRequest.municipality', 'changeMeterRequest.barangay'])->find($id);
+    $slip = ChangeMeterRequestSlip::with(['municipality', 'barangay', 'changeMeterRequest.area', 'changeMeterRequest.feeder', 'changeMeterRequest.municipality', 'changeMeterRequest.barangay', 'rejectedBy'])->find($id);
 
     if (!$slip) {
       return response()->json(['error' => 'Slip not found'], 404);
@@ -275,7 +276,7 @@ class ChangeMeterRequestSlipController extends Controller
     }
 
     if ($request->damage_cause) {
-      $query->where('reason_for_change_meter', $request->damage_cause);
+      $query->where('reason_for_change_meter', 'like', $request->damage_cause . '%');
     }
 
     // Execute the query and get the results

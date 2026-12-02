@@ -37,9 +37,25 @@ class ChangeMeterRequestSlip extends Model implements Auditable
     return $this->belongsTo(User::class, 'created_by');
   }
 
+  public function rejectedBy()
+  {
+    return $this->belongsTo(User::class, 'rejected_by');
+  }
+
   public function getCreatedNameAttribute()
   {
     $user = $this->createdBy;
+
+    if (!$user) {
+      return null;
+    }
+
+    return $user->employee ? $user->employee->full_name : $user->name;
+  }
+
+  public function getRejectedNameAttribute()
+  {
+    $user = $this->rejectedBy;
 
     if (!$user) {
       return null;

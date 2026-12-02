@@ -222,6 +222,7 @@
                 document.getElementById('view_slip_full_name').textContent = fullName(slip);
                 document.getElementById('view_slip_municipality').textContent = slip.municipality?.municipality_name || '-';
                 document.getElementById('view_slip_barangay').textContent = slip.barangay?.barangay_name || '-';
+                document.getElementById('view_slip_rejected').textContent = slip.rejected_by?.name || '-';
 
                 let statusText = '';
                 if (Number(slip.status) === 1) statusText = '<span class="badge bg-warning text-dark">Pending</span>';
