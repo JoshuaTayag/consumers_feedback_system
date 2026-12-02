@@ -20,7 +20,7 @@
             <div class="row g-3">
               <div class="col-lg-3"><small class="text-muted d-block">Control No.</small><strong data-slip="control_no">-</strong></div>
               <div class="col-lg-3"><small class="text-muted d-block">Date Requested</small><strong data-slip="created_at" data-type="date">-</strong></div>
-              <div class="col-lg-6"><small class="text-muted d-block">Reason for Change Meter</small><strong data-slip="reason_for_change_meter">-</strong></div>
+              <div class="col-lg-3"><small class="text-muted d-block">Requested By (Employee)</small><strong data-slip="requested_by">-</strong></div>
 
               <div class="col-lg-3"><small class="text-muted d-block">Consumer Name</small><strong id="view_slip_full_name">-</strong></div>
               <div class="col-lg-3"><small class="text-muted d-block">Contact No.</small><strong data-slip="contact_no">-</strong></div>
@@ -29,8 +29,10 @@
 
               <div class="col-lg-3"><small class="text-muted d-block">Municipality</small><strong id="view_slip_municipality">-</strong></div>
               <div class="col-lg-3"><small class="text-muted d-block">Barangay</small><strong id="view_slip_barangay">-</strong></div>
-              <div class="col-lg-3"><small class="text-muted d-block">Sitio</small><strong data-slip="sitio">-</strong></div>
-              <div class="col-lg-3"><small class="text-muted d-block">Landmark</small><strong data-slip="landmark">-</strong></div>
+              <div class="col-lg-3"><small class="text-muted d-block">Sitio</small><strong data-slip="sitio">-</strong></div>     
+
+              <div class="col-lg-6"><small class="text-muted d-block">Landmark</small><strong data-slip="landmark">-</strong></div>
+              <div class="col-lg-6"><small class="text-muted d-block">Reason for Change Meter</small><strong data-slip="reason_for_change_meter">-</strong></div>
             </div>
           </div>
         </div>
@@ -38,7 +40,7 @@
         <!-- Rejection remarks (only when rejected) -->
         <div class="card mb-3 border-danger d-none" id="view_rejection_card">
           <div class="card-header bg-danger text-white fw-bold">
-            <i class="fas fa-exclamation-circle me-2"></i>Rejection Remarks
+            <i class="fas fa-exclamation-circle me-2"></i>Rejection Remarks - <span id="view_slip_rejected"></span>
           </div>
           <div class="card-body">
             <strong class="text-danger" id="view_rejection_remarks">-</strong>
