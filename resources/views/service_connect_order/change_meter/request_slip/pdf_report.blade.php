@@ -192,13 +192,13 @@
     <h2 class="heading">LEYTE V ELECTRIC COOPERATIVE, INC.</h2>
     <p class="sub-heading">
       Brgy. San Pablo, Ormoc City, Leyte<br>
-      CUSTOMER WELFARE DESK (ISD)
+      Meter Reading & Billing Division (MRBD)
     </p>
   </header>
   <hr class="blue">
   <hr class="yellow">
   <div class="div" style="margin-top: 10px;">
-    <h4 class="text-center">CHANGE METER REQUEST REPORT</h4>
+    <h4 class="text-center">CHANGE METER REQUEST SLIP REPORT</h4>
     <h4 class="text-center">From: {{ date('m/d/Y', strtotime(request('date_from'))) }} to {{ date('m/d/Y', strtotime(request('date_to'))) }}</h4>
   </div>
   
@@ -213,6 +213,7 @@
     <table class="styled-table" style="font-size: 11px; width: 100%; padding-top: 0px; padding-bottom: 0px;">
       <thead>
         <tr>
+          <th>#</th>
           <th>Date</th>
           <th>Account No.</th>
           <th>Name</th>
@@ -228,6 +229,7 @@
       <tbody>
           @foreach($datas as $index => $data)
           <tr>
+            <td>{{ $loop->iteration }}</td>
             <td>{{ $data->created_at ? date('m/d/Y', strtotime($data->created_at)) : '' }}</td>
             <td>{{ substr($data->account_number, 0, 2) }}-{{ substr($data->account_number, 2, 4) }}-{{ substr($data->account_number, 6, 4) }}</td>
             <td>{{$data->last_name.', '.$data->first_name}}</td>

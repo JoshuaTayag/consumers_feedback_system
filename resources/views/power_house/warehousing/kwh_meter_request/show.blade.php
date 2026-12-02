@@ -19,6 +19,7 @@
             @csrf
             @method('PUT')
             <div class="row">
+              <div class="col-lg-12 fs-4 text-danger">Control No: {{$kwh_meter_request->control_no}}</div>
               <div class="col-lg-2">
                 <div class="mb-2">
                   <label for="user_id" class="form-label mb-1">Requested By:</label>
