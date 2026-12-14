@@ -4,6 +4,8 @@ namespace App\Models\DataManagement;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class StructureItem extends Model implements Auditable
@@ -11,24 +13,21 @@ class StructureItem extends Model implements Auditable
     use HasFactory;
     use \OwenIt\Auditing\Auditable;
 
-    public function getAllItemsAttribute($value)
+    protected $fillable = [
+        'structure_id',
+        'item_id',
+        'unit_cost',
+        'quantity',
+    ];
+
+    public function structure(): BelongsTo
     {
-        return $this->items[0]->Description;
+        return $this->belongsTo(Structure::class);
     }
 
-    public function structure()
+    /** The warehouse item in Prism. */
+    public function item(): HasOne
     {
-        return $this->belongsTo('App\Models\DataManagement\Structure', 'structure_id', 'id');
+        return $this->hasOne(StockedItem::class, 'id', 'item_id');
     }
-
-    public function item()
-    {
-        return $this->hasOne('App\Models\DataManagement\StockedItem', 'id', 'item_id');
-    }
-    
-    protected $fillable = [ 'structure_id', 
-                            'item_id',
-                            'unit_cost',
-                            'quantity'
-                          ];
 }

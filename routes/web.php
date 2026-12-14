@@ -155,14 +155,14 @@ Route::group(['middleware' => 'auth'], function () {
   Route::get('upload-lifelines', [App\Http\Controllers\LifelineController::class, 'uploadLifeline'])->name('uploadLifeline');
 
   // Strucutures
-  Route::resource('structure', App\Http\Controllers\PowerHouse\DataManagement\Warehousing\StructureController::class);
-  Route::get('fetch-items', [App\Http\Controllers\PowerHouse\DataManagement\Warehousing\StructureController::class, 'fetchItemsFromPrism'])->name('fetchItems');
+  Route::resource('structure', App\Http\Controllers\PowerHouse\DataManagement\Warehousing\StructureController::class)->except('show');
+  Route::get('fetch-items', [App\Http\Controllers\PowerHouse\DataManagement\Warehousing\StructureItemController::class, 'searchPrismItems'])->name('fetchItems');
 
   // TEMP Structures
-  Route::post('edit-structure-items', [App\Http\Controllers\PowerHouse\DataManagement\Warehousing\StructureController::class, 'updateStructureItem'])->name('updateStructureItem');
-  Route::post('temp-structure-edit-quantity', [App\Http\Controllers\PowerHouse\DataManagement\Warehousing\StructureController::class, 'structureUpdateQuantity'])->name('structureUpdateQuantity');
-  Route::post('temp-structure-edit-cost', [App\Http\Controllers\PowerHouse\DataManagement\Warehousing\StructureController::class, 'structureUpdateCost'])->name('structureUpdateCost');
-  Route::delete('temp-structure-delete-item', [App\Http\Controllers\PowerHouse\DataManagement\Warehousing\StructureController::class, 'structureDeleteItem'])->name('structureDeleteItem');
+  Route::post('edit-structure-items', [App\Http\Controllers\PowerHouse\DataManagement\Warehousing\StructureItemController::class, 'add'])->name('updateStructureItem');
+  Route::post('temp-structure-edit-quantity', [App\Http\Controllers\PowerHouse\DataManagement\Warehousing\StructureItemController::class, 'updateQuantity'])->name('structureUpdateQuantity');
+  Route::post('temp-structure-edit-cost', [App\Http\Controllers\PowerHouse\DataManagement\Warehousing\StructureItemController::class, 'updateUnitCost'])->name('structureUpdateCost');
+  Route::delete('temp-structure-delete-item', [App\Http\Controllers\PowerHouse\DataManagement\Warehousing\StructureItemController::class, 'remove'])->name('structureDeleteItem');
 
   // MRF
   Route::resource('material-requisition-form', App\Http\Controllers\PowerHouse\Warehousing\MaterialRequisitionFormController::class);
@@ -249,7 +249,7 @@ Route::group(['middleware' => 'auth'], function () {
 
   Route::resource('payment-transact', App\Http\Controllers\PaymentTransactionController::class);
 
-  Route::resource('meter-type', App\Http\Controllers\PowerHouse\DataManagement\Warehousing\MeterTypeController::class);
+  Route::resource('meter-type', App\Http\Controllers\PowerHouse\DataManagement\Warehousing\MeterTypeController::class)->except('show');
   Route::resource('kwh-meter-request', App\Http\Controllers\PowerHouse\Warehousing\KwhMeterRequestController::class);
   Route::post('kwh-meter-request/{id}/liquidate', [App\Http\Controllers\PowerHouse\Warehousing\KwhMeterRequestController::class, 'liquidate'])->name('kwh-meter-request.liquidate');
   Route::get('pending-transactions', [App\Http\Controllers\PendingController::class, 'index'])->name('pending.index');
