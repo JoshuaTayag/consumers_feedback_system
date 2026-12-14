@@ -85,10 +85,6 @@ Route::group(['middleware' => 'auth'], function () {
   Route::get('consumer/pre-membership/create-step-three', [App\Http\Controllers\MembershipController::class, 'consumerThirdPreMembershipIndex'])->name('consumer_pre_membership.create.step.three');
   Route::post('consumer/pre-membership/create-step-three', [App\Http\Controllers\MembershipController::class, 'consumerThirdPreMembershipIndex'])->name('consumer_pre_membership.create.step.three.post');
 
-  //survey
-  Route::get('survey-report', [App\Http\Controllers\HomeController::class, 'surveyReport'])->name('surveyReport');
-  Route::post('api/fetch-survey', [App\Http\Controllers\HomeController::class, 'fetchSurvey']);
-
   // roles and permissions
   Route::resource('roles', App\Http\Controllers\Auth\RoleController::class);
 
@@ -281,12 +277,3 @@ Route::group(['middleware' => 'auth'], function () {
 Route::get('online-pre-membership', [App\Http\Controllers\MembershipController::class, 'onlineSeminarQuestionare'])
   ->name('online.pms')
   ->middleware(['auth', 'verified']);
-
-Route::get('/survey', function () {
-  return view('welcome');
-});
-Route::get('/survey-custcare', function () {
-  return view('welcome_custcare');
-});
-Route::post('store-survey', [App\Http\Controllers\SurveyController::class, 'store']);
-Route::post('store-survey-custcare', [App\Http\Controllers\SurveyController::class, 'storeCustcareSurvey'])->name('store.custcare.survey');
