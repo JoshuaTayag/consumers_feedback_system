@@ -71,16 +71,70 @@ class ChangeMeterRequest extends Model implements Auditable
         return $this->isCompleted();
     }
 
-    public function getCreatedNameAttribute()
+    public function createdBy()
     {
-        $user = User::where('id', $this->created_by)
-            ->get();
-        $employee = $user[0]->employee;
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    /**
+     * Name of the user who created the request (their employee name when they have one).
+     * Eager-load createdBy.employee when listing many requests.
+     */
+    public function getCreatedNameAttribute(): ?string
+    {
+        $creator = $this->createdBy;
+        $employee = $creator?->employee;
+
         if ($employee) {
             return $employee->prefix.' '.$employee->first_name.' '.substr($employee->middle_name, 0, 1).'.'.' '.$employee->last_name.' '.$employee->suffix;
         }
 
-        return $user[0]->name;
+        return $creator?->name;
+    }
+
+    /**
+     * Request counts per status for the list page cards: total, today, yesterday and older.
+     *
+     * @return array<string, array<string, int>>
+     */
+    public static function statusCounts(): array
+    {
+        $today = now()->toDateString();
+        $yesterday = now()->subDay()->toDateString();
+        $statusKeys = [
+            self::STATUS_ACTED_NOT_COMPLETED => 'acted_not_completed',
+            self::STATUS_ACTED_COMPLETED => 'acted_completed',
+            self::STATUS_DISPATCHED => 'dispatched',
+        ];
+
+        $statusCounts = [];
+        foreach (['total', 'today', 'yesterday', 'old_transactions'] as $period) {
+            $statusCounts[$period] = array_fill_keys(['unacted', ...array_values($statusKeys)], 0);
+        }
+
+        $countsPerStatus = self::query()
+            ->selectRaw('status')
+            ->selectRaw('COUNT(*) AS total_count')
+            ->selectRaw('SUM(CASE WHEN created_at >= ? THEN 1 ELSE 0 END) AS today_count', [$today])
+            ->selectRaw('SUM(CASE WHEN created_at >= ? AND created_at < ? THEN 1 ELSE 0 END) AS yesterday_count', [$yesterday, $today])
+            ->selectRaw('SUM(CASE WHEN created_at < ? THEN 1 ELSE 0 END) AS old_count', [$yesterday])
+            ->groupBy('status')
+            ->get();
+
+        foreach ($countsPerStatus as $statusCount) {
+            $statusKey = $statusCount->status === null ? 'unacted' : ($statusKeys[(int) $statusCount->status] ?? null);
+
+            if ($statusKey === null) {
+                continue;
+            }
+
+            $statusCounts['total'][$statusKey] = (int) $statusCount->total_count;
+            $statusCounts['today'][$statusKey] = (int) $statusCount->today_count;
+            $statusCounts['yesterday'][$statusKey] = (int) $statusCount->yesterday_count;
+            $statusCounts['old_transactions'][$statusKey] = (int) $statusCount->old_count;
+        }
+
+        return $statusCounts;
     }
 
     public function getCrewFullNameAttribute()

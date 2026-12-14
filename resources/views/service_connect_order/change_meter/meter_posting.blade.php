@@ -140,7 +140,7 @@
                   <label for="damage_cause" class="form-label ui-label">Damage Cause <span class="text-danger">*</span></label>
                   <select id="damage_cause" class="form-control" name="damage_cause" required>
                     <option value=""></option>
-                    @foreach ($meter_damage_causes as $id => $name)
+                    @foreach ($damageCauses as $id => $name)
                       <option value="{{ $id }}" id="">{{ $name }}</option>
                     @endforeach
                   </select>

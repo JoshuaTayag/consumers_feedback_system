@@ -6,35 +6,21 @@ use App\Enums\SmsTemplate;
 use App\Models\ChangeMeterRequest;
 use App\Models\ChangeMeterRequestFees;
 use App\Models\ChangeMeterRequestSlip;
-use App\Models\DataManagement\Area;
-use App\Models\DataManagement\Barangay;
-use App\Models\DataManagement\Feeder;
-use App\Models\DataManagement\Municipality;
 use App\Models\User;
 use App\Services\M360SmsService;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Mockery;
 use Mockery\MockInterface;
 use RuntimeException;
 use Tests\Concerns\ActsAsUserWithPermissions;
+use Tests\Concerns\CreatesChangeMeterRecords;
 use Tests\Concerns\InsertsPlaceholderRows;
 use Tests\DatabaseTestCase;
 
 class ChangeMeterRequestTest extends DatabaseTestCase
 {
-    use ActsAsUserWithPermissions, InsertsPlaceholderRows;
-
-    private const ACCOUNT_NUMBER = '0101234567';
-
-    private Area $area;
-
-    private Feeder $feeder;
-
-    private Municipality $municipality;
-
-    private Barangay $barangay;
+    use ActsAsUserWithPermissions, CreatesChangeMeterRecords, InsertsPlaceholderRows;
 
     private MockInterface $smsService;
 
@@ -42,70 +28,10 @@ class ChangeMeterRequestTest extends DatabaseTestCase
     {
         parent::setUp();
 
-        $this->area = Area::factory()->create();
-        $this->feeder = Feeder::factory()->create(['area_id' => $this->area->id]);
-        $this->municipality = Municipality::factory()->create();
-        $this->barangay = Barangay::factory()->create(['municipality_id' => $this->municipality->id]);
-
-        $this->createLegacyTables();
+        $this->setUpChangeMeterRecords();
 
         $this->smsService = Mockery::mock(M360SmsService::class);
         $this->app->instance(M360SmsService::class, $this->smsService);
-    }
-
-    private function createLegacyTables(): void
-    {
-        Schema::connection('sqlSrvHousewiring')->create('Transaction Table', function (Blueprint $table) {
-            $table->string('SCONo');
-            $table->float('Kwhm Deposit')->nullable();
-            $table->float('Calibration')->nullable();
-            $table->float('VATPercentage')->nullable();
-            $table->float('WireUnitCost')->nullable();
-            $table->float('MeterSeal')->nullable();
-            $table->timestamp('deleted_at')->nullable();
-        });
-
-        Schema::connection('sqlSrvHousewiring')->create('Service Connect Table', function (Blueprint $table) {
-            $table->string('SCONo');
-            foreach (['Lastname', 'Firstname', 'ProcessDate', 'ConsumerType', 'MeterNo', 'Remarks', 'Qty', 'LogName', 'ContactNo', 'Location', 'Address', 'OwnerCP', 'Municipality', 'Brgy', 'Sitio'] as $column) {
-                $table->string($column)->nullable();
-            }
-            $table->timestamp('deleted_at')->nullable();
-        });
-
-        Schema::connection('sqlSrvBilling')->create('Consumers Table', function (Blueprint $table) {
-            $table->string('Accnt No')->primary();
-            $table->string('Serial No')->nullable();
-            $table->string('Remarks')->nullable();
-        });
-    }
-
-    private function createChangeMeterRequest(array $attributes = []): ChangeMeterRequest
-    {
-        $this->insertPlaceholderRow('change_meter_requests', $attributes + [
-            'control_no' => 'CM-26-'.str_pad((string) fake()->unique()->numberBetween(1, 99999), 5, '0', STR_PAD_LEFT),
-            'account_number' => self::ACCOUNT_NUMBER,
-            'first_name' => 'JUAN',
-            'last_name' => 'DELA CRUZ',
-            'contact_no' => '09171234567',
-            'area_id' => $this->area->id,
-            'feeder_id' => $this->feeder->id,
-            'municipality_id' => $this->municipality->id,
-            'barangay_id' => $this->barangay->id,
-            'old_meter_no' => 'OLD-METER-1',
-            'status' => null,
-            'created_by' => User::factory()->create()->id,
-            'created_at' => now(),
-        ]);
-
-        return ChangeMeterRequest::query()->latest('id')->firstOrFail();
-    }
-
-    private function createContractor(int $status = 1): int
-    {
-        $this->insertPlaceholderRow('change_meter_contractors', ['first_name' => 'PEDRO', 'last_name' => 'REYES', 'status' => $status]);
-
-        return (int) DB::table('change_meter_contractors')->max('id');
     }
 
     private function createSlip(int $status = ChangeMeterRequestSlip::STATUS_PENDING, ?int $changeMeterRequestId = null): ChangeMeterRequestSlip
@@ -196,7 +122,7 @@ class ChangeMeterRequestTest extends DatabaseTestCase
         $this->get(route('viewCM', $changeMeterRequest->id))->assertRedirect(route('login'));
 
         $this->actingAsUserWithPermissions();
-        $this->get(route('viewCM', $changeMeterRequest->id))->assertForbidden();
+        $this->get(route('indexCM'))->assertForbidden();
         $this->get(route('printChangeMeterRequest', $changeMeterRequest->id))->assertForbidden();
         $this->post(route('cmTransferOfDispatching'), ['cm_id' => $changeMeterRequest->id])->assertForbidden();
     }
@@ -442,9 +368,9 @@ class ChangeMeterRequestTest extends DatabaseTestCase
         $this->assertSame(ChangeMeterRequest::STATUS_DISPATCHED, (int) $changeMeterRequest->fresh()->status);
     }
 
-    public function test_posting_not_completed_does_not_touch_billing(): void
+    public function test_posting_not_completed_does_not_touch_billing_and_sends_the_not_completed_sms(): void
     {
-        $this->smsService->shouldNotReceive('sendTemplate');
+        $this->expectSms(SmsTemplate::RequestNotCompleted);
         DB::connection('sqlSrvBilling')->table('Consumers Table')->insert(['Accnt No' => self::ACCOUNT_NUMBER, 'Serial No' => 'OLD-METER-1', 'Remarks' => 'EXISTING']);
         $changeMeterRequest = $this->createChangeMeterRequest(['status' => ChangeMeterRequest::STATUS_DISPATCHED]);
         $this->actingAsUserWithPermissions(['change-meter-request-post']);

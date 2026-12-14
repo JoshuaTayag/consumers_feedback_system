@@ -64,6 +64,18 @@ class ChangeMeterRequestNotifier
         ]);
     }
 
+    public function notCompleted(ChangeMeterRequest $changeMeterRequest): void
+    {
+        $this->sendSms($changeMeterRequest, SmsTemplate::RequestNotCompleted, [
+            'CONTROL_NO' => $changeMeterRequest->control_no,
+            'ACCOUNT_NO' => $changeMeterRequest->account_number,
+            'ACCOUNT_NAME' => $changeMeterRequest->full_name,
+            'ADDRESS' => $changeMeterRequest->address,
+            'DATE_ACTED' => $changeMeterRequest->date_time_acted?->format('F j, Y h:i A'),
+            'REASON' => $changeMeterRequest->crew_remarks ?? 'No reason provided',
+        ]);
+    }
+
     private function sendSms(ChangeMeterRequest $changeMeterRequest, SmsTemplate $template, array $templateData): void
     {
         if (! $changeMeterRequest->contact_no) {

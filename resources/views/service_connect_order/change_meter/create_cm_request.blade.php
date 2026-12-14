@@ -198,9 +198,9 @@
                 <label for="kwh_meter_request_control_no" class="form-label ui-label">kWh Meter Request</label>
                 <select id="kwh_meter_request_control_no" class="form-control" name="kwh_meter_request_control_no">
                   <option value="">Select kWh Meter Request</option>
-                  @foreach ($kwh_meter_requests as $key => $control_no)
-                    <option value="{{ $key }}" {{ old('kwh_meter_request_control_no') == $control_no ? 'selected' : '' }}>
-                      {{ $control_no }}
+                  @foreach ($kwhMeterRequests as $kwhMeterRequestId => $kwhMeterRequestLabel)
+                    <option value="{{ $kwhMeterRequestId }}" {{ old('kwh_meter_request_control_no') == $kwhMeterRequestId ? 'selected' : '' }}>
+                      {{ $kwhMeterRequestLabel }}
                     </option>
                   @endforeach
                 </select>

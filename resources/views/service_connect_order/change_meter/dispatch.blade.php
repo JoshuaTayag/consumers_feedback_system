@@ -98,8 +98,8 @@
                   <label for="dispatching_kwh_meter_request" class="form-label ui-label">Crew Name</label>
                   <select id="crew_dispatched" class="form-control" name="crew_dispatched" required>
                     <option value="">--- Select Crew ---</option>
-                    @foreach ($ref_employees as $employee)          
-                      <option value="{{ $employee['id'] }}" id="">{{ $employee['full_name'] }}</option>
+                    @foreach ($activeCrews as $crew)          
+                      <option value="{{ $crew['id'] }}" id="">{{ $crew['full_name'] }}</option>
                     @endforeach
                   </select>
                 </div>

@@ -43,7 +43,7 @@
     </ol>
   </div>
 
-  <form action="{{ route('updateCM', ['id' => $change_meter_request->id]) }}" method="POST" id="cmrForm">
+  <form action="{{ route('updateCM', ['id' => $changeMeterRequest->id]) }}" method="POST" id="cmrForm">
     @method('PUT')
     @csrf
     
@@ -59,23 +59,23 @@
             <div class="row g-3">
               <div class="col-lg-4">
                 <label for="electric_service_detail" class="form-label ui-label">Account Number <span class="text-danger">*</span></label>
-                <input type="text" id="electric_service_details" name="electric_service_details" class="form-control" value="{{ $change_meter_request->account_number }}" disabled>
+                <input type="text" id="electric_service_details" name="electric_service_details" class="form-control" value="{{ $changeMeterRequest->account_number }}" disabled>
               </div>
               <div class="col-lg-2">
                 <label for="old_meter" class="form-label ui-label">Old Meter</label>
-                <input type="text" id="old_meter" name="old_meter" class="form-control" value="{{ $change_meter_request->old_meter_no }}">
+                <input type="text" id="old_meter" name="old_meter" class="form-control" value="{{ $changeMeterRequest->old_meter_no }}">
               </div>
               <div class="col-lg-2">
                 <label for="consumer_type" class="form-label ui-label">Type <span class="text-danger">*</span></label>
-                <input type="text" id="consumer_type" name="consumer_type" class="form-control" value="{{ $change_meter_request->consumer_type }}" readonly>
+                <input type="text" id="consumer_type" name="consumer_type" class="form-control" value="{{ $changeMeterRequest->consumer_type }}" readonly>
               </div>
               <div class="col-lg-2">
                 <label for="last_reading" class="form-label ui-label">Last Reading</label>
-                <input type="number" id="last_reading" name="last_reading" class="form-control" value="{{ $change_meter_request->last_reading }}" readonly>
+                <input type="number" id="last_reading" name="last_reading" class="form-control" value="{{ $changeMeterRequest->last_reading }}" readonly>
               </div>
               <div class="col-lg-2">
                 <label for="reading_initial" class="form-label ui-label">Initial Reading</label>
-                <input type="number" id="reading_initial" name="reading_initial" class="form-control" value="{{ $change_meter_request->initial_reading }}">
+                <input type="number" id="reading_initial" name="reading_initial" class="form-control" value="{{ $changeMeterRequest->initial_reading }}">
               </div>
             </div>
           </div>
@@ -90,42 +90,42 @@
             <div class="row g-3">
               <div class="col-lg-3">
                 <label for="last_name" class="form-label ui-label">Last Name</label>
-                <input type="text" id="last_name" name="last_name" class="form-control" value="{{ $change_meter_request->last_name }}" required>
+                <input type="text" id="last_name" name="last_name" class="form-control" value="{{ $changeMeterRequest->last_name }}" required>
               </div>
               <div class="col-lg-3">
                 <label for="first_name" class="form-label ui-label">First Name</label>
-                <input type="text" id="first_name" name="first_name" class="form-control" value="{{ $change_meter_request->first_name }}" required>
+                <input type="text" id="first_name" name="first_name" class="form-control" value="{{ $changeMeterRequest->first_name }}" required>
               </div>
               <div class="col-lg-2">
                 <label for="membership_or" class="form-label ui-label">Membership OR <span class="text-danger">*</span></label>
-                <input type="text" id="membership_or" name="membership_or" class="form-control" value="{{ $change_meter_request->membership_or }}" readonly>
+                <input type="text" id="membership_or" name="membership_or" class="form-control" value="{{ $changeMeterRequest->membership_or }}" readonly>
               </div>
               <div class="col-lg-2">
                 <label for="membership_date" class="form-label ui-label">Membership Date <span class="text-danger">*</span></label>
-                <input type="date" id="membership_date" name="membership_date" class="form-control" value="{{ $change_meter_request->membership_date }}" readonly>
+                <input type="date" id="membership_date" name="membership_date" class="form-control" value="{{ $changeMeterRequest->membership_date }}" readonly>
               </div>
               <div class="col-lg-2">
                 <label for="meter_or_no" class="form-label ui-label">Meter OR #</label>
-                <input type="text" id="meter_or_no" name="meter_or_no" class="form-control" value="{{ $change_meter_request->meter_or_number }}">
+                <input type="text" id="meter_or_no" name="meter_or_no" class="form-control" value="{{ $changeMeterRequest->meter_or_number }}">
               </div>
             </div>
 
             <div class="row g-3">
               <div class="col-lg-3">
                 <label for="care_of" class="form-label ui-label">Care of</label>
-                <input type="text" id="care_of" name="care_of" class="form-control" value="{{ $change_meter_request->care_of }}">
+                <input type="text" id="care_of" name="care_of" class="form-control" value="{{ $changeMeterRequest->care_of }}">
               </div>
               <div class="col-lg-3">
                 <label for="contact_no" class="form-label ui-label">Contact No.</label>
-                <input type="text" id="contact_no" name="contact_no" class="form-control" value="{{ $change_meter_request->contact_no }}">
+                <input type="text" id="contact_no" name="contact_no" class="form-control" value="{{ $changeMeterRequest->contact_no }}">
               </div>
               <div class="col-lg-3">
                 <label for="email" class="form-label ui-label">Email Address</label>
-                <input type="email" id="email" name="email" class="form-control" value="{{ $change_meter_request->email }}">
+                <input type="email" id="email" name="email" class="form-control" value="{{ $changeMeterRequest->email }}">
               </div>
               <div class="col-lg-3">
                 <label for="process_date" class="form-label ui-label">Process Date <span class="text-danger">*</span></label>
-                <input type="date" id="process_date" name="process_date" class="form-control" value="{{ date('Y-m-d', strtotime($change_meter_request->process_date)) }}" required>
+                <input type="date" id="process_date" name="process_date" class="form-control" value="{{ date('Y-m-d', strtotime($changeMeterRequest->process_date)) }}" required>
               </div>
             </div>
           </div>
@@ -143,7 +143,7 @@
                 <select id="area" class="form-control" name="area_id" required>
                   <option value=""></option>
                   @foreach ($areas as $area)
-                    <option value="{{ $area->id }}" {{ old('area_id', $change_meter_request->area_id) == $area->id ? 'selected' : '' }}>{{ $area->name }}</option>
+                    <option value="{{ $area->id }}" {{ old('area_id', $changeMeterRequest->area_id) == $area->id ? 'selected' : '' }}>{{ $area->name }}</option>
                   @endforeach
                 </select>
               </div>
@@ -153,7 +153,7 @@
                   <option value=""></option>
                   @foreach ($areas as $area)
                     @foreach ($area->feeders as $feeder)
-                      <option value="{{ $feeder->id }}" data-area="{{ $area->id }}" {{ old('feeder_id', $change_meter_request->feeder_id) == $feeder->id ? 'selected' : '' }}>{{ $feeder->feeder_name }}</option>
+                      <option value="{{ $feeder->id }}" data-area="{{ $area->id }}" {{ old('feeder_id', $changeMeterRequest->feeder_id) == $feeder->id ? 'selected' : '' }}>{{ $feeder->feeder_name }}</option>
                     @endforeach
                   @endforeach
                 </select>
@@ -163,23 +163,23 @@
                 <select id="municipality" class="form-control" name="municipality" required>
                   <option value=""></option>
                   @foreach ($municipalities as $municipality)
-                    <option value="{{ $municipality->id }}" id="{{ $municipality->id }}" {{ $change_meter_request->municipality_id == $municipality->id ? 'selected' : '' }}>{{ $municipality->municipality_name }}</option>
+                    <option value="{{ $municipality->id }}" id="{{ $municipality->id }}" {{ $changeMeterRequest->municipality_id == $municipality->id ? 'selected' : '' }}>{{ $municipality->municipality_name }}</option>
                   @endforeach
                 </select>
               </div>
               <div class="col-lg-2">
                 <label for="barangay" class="form-label ui-label">Barangay <span class="text-danger">*</span></label>
                 <select id="barangay" class="form-control" name="barangay" required>
-                  <option value="{{ $change_meter_request->barangay_id }}" id="{{ $change_meter_request->barangay_id }}">{{$change_meter_request->barangay_id ? $change_meter_request->barangay->barangay_name : null }}</option>
+                  <option value="{{ $changeMeterRequest->barangay_id }}" id="{{ $changeMeterRequest->barangay_id }}">{{$changeMeterRequest->barangay_id ? $changeMeterRequest->barangay->barangay_name : null }}</option>
                 </select>
               </div>
               <div class="col-lg-2">
                 <label for="sitio" class="form-label ui-label">Sitio</label>
-                <input type="text" id="sitio" name="sitio" class="form-control" value="{{ $change_meter_request->sitio }}">
+                <input type="text" id="sitio" name="sitio" class="form-control" value="{{ $changeMeterRequest->sitio }}">
               </div>
               <div class="col-lg-4">
                 <label for="location" class="form-label ui-label">Landmark <span class="text-danger">*</span></label>
-                <input type="text" class="form-control" name="location" id="location" value="{{ $change_meter_request->location }}" required>
+                <input type="text" class="form-control" name="location" id="location" value="{{ $changeMeterRequest->location }}" required>
               </div>
             </div>
           </div>
@@ -196,20 +196,20 @@
                 <label for="kwh_meter_request_control_no" class="form-label ui-label">kWh Meter Request</label>
                 <select id="kwh_meter_request_control_no" class="form-control" name="kwh_meter_request_control_no">
                   <option value="">-- Select kWh Meter Request --</option>
-                  @foreach ($kwh_meter_requests as $key => $control_no)          
-                    <option value="{{ $key }}" {{ ($change_meter_request->kwh_meter_request_id == $key || old('kwh_meter_request_control_no') == $key) ? 'selected' : ''}}>
-                    {{ $control_no }}
+                  @foreach ($kwhMeterRequests as $kwhMeterRequestId => $kwhMeterRequestLabel)          
+                    <option value="{{ $kwhMeterRequestId }}" {{ ($changeMeterRequest->kwh_meter_request_id == $kwhMeterRequestId || old('kwh_meter_request_control_no') == $kwhMeterRequestId) ? 'selected' : ''}}>
+                    {{ $kwhMeterRequestLabel }}
                     </option>
                   @endforeach 
                 </select>
               </div>
               <div class="col-lg-3">
                 <label for="liquidation_requested_by" class="form-label ui-label">Requested By</label>
-                <input type="text" id="liquidation_requested_by" value="{{ $change_meter_request->kwhMeterRequest->user->name ?? '' }}" name="liquidation_requested_by" class="form-control" readonly>
+                <input type="text" id="liquidation_requested_by" value="{{ $changeMeterRequest->kwhMeterRequest->user->name ?? '' }}" name="liquidation_requested_by" class="form-control" readonly>
               </div>
               <div class="col-lg-5">
                 <label for="liquidation_meter_type" class="form-label ui-label">Meter Type</label>
-                <input type="text" id="liquidation_meter_type" value="{{ $change_meter_request->kwhMeterRequest->meterType->meter_description ?? '' }}" name="liquidation_meter_type" class="form-control" readonly>
+                <input type="text" id="liquidation_meter_type" value="{{ $changeMeterRequest->kwhMeterRequest->meterType->meter_description ?? '' }}" name="liquidation_meter_type" class="form-control" readonly>
               </div>
             </div>
           </div>
@@ -222,7 +222,7 @@
                         <i class="fas fa-note-sticky me-2"></i>Remarks
                     </div>
                     <div class="card-body d-flex">
-                      <textarea class="form-control flex-grow-1" name="remarks" id="remarks">{{ $change_meter_request->remarks }}</textarea>
+                      <textarea class="form-control flex-grow-1" name="remarks" id="remarks">{{ $changeMeterRequest->remarks }}</textarea>
                     </div>
                 </div>
             </div>
@@ -233,7 +233,7 @@
                         <i class="fas fa-receipt me-2"></i>Schedule of Fees
                     </div>
                     <div class="card-body">
-                        @include('service_connect_order.schedule_of_fees')
+                        @include('service_connect_order.schedule_of_fees', ['change_meter_request' => $changeMeterRequest])
                     </div>
                 </div>
             </div>

@@ -2,26 +2,24 @@
 
 namespace App\Http\Controllers\API;
 
+use App\Exceptions\ChangeMeter\ConsumerSignatureNotSaved;
 use App\Http\Controllers\Controller;
-use App\Models\ChangeMeterRequestContractor;
-use Illuminate\Http\Request;
 use App\Models\ChangeMeterRequest;
-use App\Models\ChangeMeterRequestPostingHistory;
+use App\Models\ChangeMeterRequestContractor;
+use App\Models\DataManagement\KwhMeterDamageCauseType;
+use App\Services\ChangeMeter\ChangeMeterPostingService;
 use App\Services\ChangeMeterService;
 use App\Services\SignatureService;
-use Illuminate\Support\Facades\Notification;
-use App\Notifications\ChangeMeterCompletedNotification;
-use App\Enums\SmsTemplate;
-use App\Services\M360SmsService;
-use App\Services\SmsTemplateRenderer;
-use App\Models\DataManagement\KwhMeterDamageCauseType;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 class ChangeMeterApiController extends Controller
 {
     protected $changeMeterService;
+
     protected $signatureService;
+
     public function __construct(ChangeMeterService $changeMeterService, SignatureService $signatureService)
     {
         $this->changeMeterService = $changeMeterService;
@@ -33,7 +31,7 @@ class ChangeMeterApiController extends Controller
         $contractorId = auth()->user()->change_meter_contractor->id;
 
         // Fetch change meter requests for the given contractor
-        $changeMeterRequests = ChangeMeterRequest::select('last_name','first_name','middle_name','id', 'control_no', 'contact_no', 'sitio', 'barangay_id', 'municipality_id','account_number', 'consumer_type', 'remarks', 'old_meter_no', 'new_meter_no', 'care_of', 'location', 'meter_or_number')
+        $changeMeterRequests = ChangeMeterRequest::select('last_name', 'first_name', 'middle_name', 'id', 'control_no', 'contact_no', 'sitio', 'barangay_id', 'municipality_id', 'account_number', 'consumer_type', 'remarks', 'old_meter_no', 'new_meter_no', 'care_of', 'location', 'meter_or_number')
             ->with('municipality', 'barangay', 'assignedMeter.meterType')
             ->where('crew', $contractorId)
             ->where('status', '3') // Fetch only dispatched requests
@@ -45,10 +43,10 @@ class ChangeMeterApiController extends Controller
                 return [
                     'cm_id' => $request->id,
                     'control_no' => $request->control_no,
-                    'account_no' => substr($request->account_number, 0, 2) . '-' . substr($request->account_number, 2, 4) . '-' . substr($request->account_number, 6, 4),
+                    'account_no' => substr($request->account_number, 0, 2).'-'.substr($request->account_number, 2, 4).'-'.substr($request->account_number, 6, 4),
                     'full_name' => $request->full_name,
                     'contact_no' => $request->contact_no,
-                    'address' => $request->sitio .', '. $request->barangay->barangay_name .', '. $request->municipality->municipality_name,
+                    'address' => $request->sitio.', '.$request->barangay->barangay_name.', '.$request->municipality->municipality_name,
                     'consumer_type' => $request->consumer_type,
                     'meter_or' => $request->meter_or_number,
                     'remarks' => $request->remarks,
@@ -66,7 +64,7 @@ class ChangeMeterApiController extends Controller
                     ] : null,
                 ];
             });
-        
+
         $summaryPerBarangay = $changeMeterRequests->groupBy('barangay_id')->map(function ($group) {
             return [
                 'municipality_name' => $group->first()['address'] ? explode(', ', $group->first()['address'])[2] : null,
@@ -79,7 +77,7 @@ class ChangeMeterApiController extends Controller
         return response()->json([
             'success' => true,
             'data' => $changeMeterRequests,
-            'summary_per_barangay' => $summaryPerBarangay
+            'summary_per_barangay' => $summaryPerBarangay,
         ]);
     }
 
@@ -88,7 +86,7 @@ class ChangeMeterApiController extends Controller
         $contractorId = auth()->user()->change_meter_contractor->id;
 
         // Fetch change meter requests for the given contractor
-        $changeMeterRequests = ChangeMeterRequest::select('last_name','first_name','middle_name','id', 'control_no', 'contact_no', 'sitio', 'barangay_id', 'municipality_id','account_number', 'consumer_type', 'remarks', 'old_meter_no', 'new_meter_no', 'care_of', 'location', 'meter_or_number')
+        $changeMeterRequests = ChangeMeterRequest::select('last_name', 'first_name', 'middle_name', 'id', 'control_no', 'contact_no', 'sitio', 'barangay_id', 'municipality_id', 'account_number', 'consumer_type', 'remarks', 'old_meter_no', 'new_meter_no', 'care_of', 'location', 'meter_or_number')
             ->with('municipality', 'barangay', 'assignedMeter.meterType')
             ->where('crew', $contractorId)
             ->where('status', '3') // Fetch only dispatched requests
@@ -99,10 +97,10 @@ class ChangeMeterApiController extends Controller
                 return [
                     'cm_id' => $request->id,
                     'control_no' => $request->control_no,
-                    'account_no' => substr($request->account_number, 0, 2) . '-' . substr($request->account_number, 2, 4) . '-' . substr($request->account_number, 6, 4),
+                    'account_no' => substr($request->account_number, 0, 2).'-'.substr($request->account_number, 2, 4).'-'.substr($request->account_number, 6, 4),
                     'full_name' => $request->full_name,
                     'contact_no' => $request->contact_no,
-                    'address' => $request->sitio .', '. $request->barangay->barangay_name .', '. $request->municipality->municipality_name,
+                    'address' => $request->sitio.', '.$request->barangay->barangay_name.', '.$request->municipality->municipality_name,
                     'consumer_type' => $request->consumer_type,
                     'meter_or' => $request->meter_or_number,
                     'remarks' => $request->remarks,
@@ -124,82 +122,78 @@ class ChangeMeterApiController extends Controller
             'data' => $changeMeterRequests,
         ]);
     }
-    
-    public function meterPosting(Request $request)
+
+    public function meterPosting(Request $request, ChangeMeterPostingService $postingService)
     {
         $this->validateMeterPostingRequest($request);
 
+        $existingRequest = ChangeMeterRequest::findOrFail($request->cm_id);
+
+        if ($response = $this->checkAlreadyActed($existingRequest)) {
+            return $response;
+        }
+
+        if ($response = $this->checkCrewAuthorization($existingRequest)) {
+            return $response;
+        }
+
+        if ($response = $this->checkMeterNumberUniqueness($request)) {
+            return $response;
+        }
+
+        if ($response = $this->checkSealNumberUniqueness($request)) {
+            return $response;
+        }
+
+        if ($response = $this->checkErcSealUniqueness($request)) {
+            return $response;
+        }
+
         try {
-            $existingRequest = ChangeMeterRequest::findOrFail($request->cm_id);
-
-            if ($response = $this->checkAlreadyActed($existingRequest)) {
-                return $response;
-            }
-
-            if ($response = $this->checkCrewAuthorization($existingRequest)) {
-                return $response;
-            }
-
-            if ($response = $this->checkMeterNumberUniqueness($request)) {
-                return $response;
-            }
-
-            if ($response = $this->checkSealNumberUniqueness($request)) {
-                return $response;
-            }
-
-            if ($response = $this->checkErcSealUniqueness($request)) {
-                return $response;
-            }
-
-            DB::beginTransaction();
-
-            if ($request->consumer_signature_data && $request->consumer_name) {
-                $signatureResponse = $this->storeConsumerSignature($request);
-                if ($signatureResponse) {
-                    return $signatureResponse;
-                }
-            }
-
-            $change_meter_request = ChangeMeterRequest::findOrFail($request->cm_id);
-
-            $dateTimeActed = $this->buildDateTimeActed($request);
-
-            $this->updateChangeMeterRequest($change_meter_request, $request, $dateTimeActed);
-
-            $this->syncKwhMeterInventory($change_meter_request, $request);
-
-            if ($change_meter_request->status == 2) {
-                $this->createPostingHistory($change_meter_request, $request, $dateTimeActed);
-                $this->updateBillingSystem($change_meter_request, $request);
-            }
-
-            $this->sendEmailNotification($change_meter_request);
-            $this->sendSmsNotifications($change_meter_request);
-
-            DB::commit();
-
+            $postingService->post($existingRequest, [
+                'status' => (int) $request->status,
+                'date_acted' => $request->date_acted,
+                'time' => $request->time,
+                'meter_no' => $request->meter_no,
+                'seal_no' => $request->seal_no,
+                'erc_seal' => $request->erc_seal,
+                'care_of' => $request->care_of,
+                'last_reading' => $request->last_reading,
+                'reading_initial' => $request->reading_initial,
+                'crew' => auth()->user()->change_meter_contractor->id,
+                'damage_cause' => $request->damage_cause,
+                'crew_remarks' => $request->crew_remarks,
+                'email' => $request->email,
+                'consumer_position' => $request->consumer_position,
+            ], fn () => $this->storeConsumerSignature($request));
+        } catch (ConsumerSignatureNotSaved $exception) {
             return response()->json([
-                'success' => true,
-                'message' => 'Meter posting successful!',
-                'data' => [
-                    'control_no' => $change_meter_request->control_no,
-                    'account_number' => $change_meter_request->account_number,
-                    'new_meter_no' => $change_meter_request->new_meter_no,
-                    'status' => $change_meter_request->status,
-                    'date_time_acted' => $change_meter_request->date_time_acted,
-                    'consumer_signature_collected' => $this->signatureService->hasConsumerSignature($request->cm_id)
-                ]
-            ], 200);
-
-        } catch (\Exception $e) {
-            DB::rollback();
+                'success' => false,
+                'message' => 'Failed to save consumer signature: '.$exception->getMessage(),
+            ], 400);
+        } catch (\Throwable $exception) {
+            Log::error('Mobile change meter posting failed', ['change_meter_request_id' => $existingRequest->id, 'error' => $exception->getMessage()]);
 
             return response()->json([
                 'success' => false,
-                'message' => 'Error posting meter: ' . $e->getMessage(),
+                'message' => 'Error posting meter: '.$exception->getMessage(),
             ], 500);
         }
+
+        $existingRequest->refresh();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Meter posting successful!',
+            'data' => [
+                'control_no' => $existingRequest->control_no,
+                'account_number' => $existingRequest->account_number,
+                'new_meter_no' => $existingRequest->new_meter_no,
+                'status' => $existingRequest->status,
+                'date_time_acted' => $existingRequest->date_time_acted,
+                'consumer_signature_collected' => $this->signatureService->hasConsumerSignature($request->cm_id),
+            ],
+        ], 200);
     }
 
     public function transferChangeMeterRequest(Request $request)
@@ -207,31 +201,31 @@ class ChangeMeterApiController extends Controller
         // Validation
         $request->validate([
             'cm_id' => 'required|exists:change_meter_requests,id',
-            'new_crew_id' => 'required|integer'
+            'new_crew_id' => 'required|integer',
         ]);
 
         $crew = ChangeMeterRequestContractor::find($request->new_crew_id);
-        if (!$crew) {
+        if (! $crew) {
             return response()->json([
                 'success' => false,
-                'message' => 'The specified crew does not exist.'
+                'message' => 'The specified crew does not exist.',
             ], 404);
         }
 
         // Check if the request crew is different from the logged-in user (ensure integer comparison)
-        if ((int)$request->new_crew_id == (int)auth()->user()->change_meter_contractor->id) {
+        if ((int) $request->new_crew_id == (int) auth()->user()->change_meter_contractor->id) {
             return response()->json([
                 'success' => false,
-                'message' => 'The new crew must be different from the current crew.'
+                'message' => 'The new crew must be different from the current crew.',
             ], 400);
         }
 
         // Check if the change meter crew is from the logged-in user (ensure integer comparison)
         $changeMeterRequest = ChangeMeterRequest::find($request->cm_id);
-        if ((int)$changeMeterRequest->crew != (int)auth()->user()->change_meter_contractor->id) {
+        if ((int) $changeMeterRequest->crew != (int) auth()->user()->change_meter_contractor->id) {
             return response()->json([
                 'success' => false,
-                'message' => 'You are not authorized to transfer this request.'
+                'message' => 'You are not authorized to transfer this request.',
             ], 403);
         }
 
@@ -244,12 +238,12 @@ class ChangeMeterApiController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => $result['message'],
-                'data' => $result['data']
+                'data' => $result['data'],
             ], 200);
         } else {
             return response()->json([
                 'success' => false,
-                'message' => $result['message']
+                'message' => $result['message'],
             ], 500);
         }
     }
@@ -267,7 +261,7 @@ class ChangeMeterApiController extends Controller
                 ->map(function ($contractor) {
                     return [
                         'id' => $contractor->id,
-                        'full_name' => $contractor->first_name . ' ' . $contractor->last_name,
+                        'full_name' => $contractor->first_name.' '.$contractor->last_name,
                     ];
                 });
 
@@ -278,7 +272,7 @@ class ChangeMeterApiController extends Controller
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Error fetching contractors: ' . $e->getMessage()
+                'message' => 'Error fetching contractors: '.$e->getMessage(),
             ], 500);
         }
     }
@@ -293,7 +287,7 @@ class ChangeMeterApiController extends Controller
             $status = $request->input('status');
 
             // Fetch change meter request history for the given contractor
-            $changeMeterRequests = ChangeMeterRequest::select('id', 'last_name', 'first_name', 'middle_name', 'control_no', 'contact_no', 'sitio', 'barangay_id', 'municipality_id','account_number', 'consumer_type', 'remarks', 'old_meter_no', 'new_meter_no', 'care_of', 'location', 'meter_or_number', 'date_time_acted', 'status')
+            $changeMeterRequests = ChangeMeterRequest::select('id', 'last_name', 'first_name', 'middle_name', 'control_no', 'contact_no', 'sitio', 'barangay_id', 'municipality_id', 'account_number', 'consumer_type', 'remarks', 'old_meter_no', 'new_meter_no', 'care_of', 'location', 'meter_or_number', 'date_time_acted', 'status')
                 ->selectRaw("CONCAT(last_name, ', ', first_name, ' ', middle_name) as full_name")
                 ->with('municipality', 'barangay', 'assignedMeter.meterType')
                 ->where('crew', $contractorId)
@@ -302,7 +296,7 @@ class ChangeMeterApiController extends Controller
                 })
                 ->orderBy('date_time_acted', 'desc')
                 ->when($date_from && $date_to, function ($query) use ($date_from, $date_to) {
-                    return $query->whereBetween('date_time_acted', [$date_from . ' 00:00:00', $date_to . ' 23:59:59']);
+                    return $query->whereBetween('date_time_acted', [$date_from.' 00:00:00', $date_to.' 23:59:59']);
                 })
                 ->get()
                 ->map(function ($request) {
@@ -311,7 +305,7 @@ class ChangeMeterApiController extends Controller
                         'control_no' => $request->control_no,
                         'full_name' => $request->full_name,
                         'contact_no' => $request->contact_no,
-                        'address' => $request->sitio .', '. $request->barangay->barangay_name .', '. $request->municipality->municipality_name,
+                        'address' => $request->sitio.', '.$request->barangay->barangay_name.', '.$request->municipality->municipality_name,
                         'consumer_type' => $request->consumer_type,
                         'meter_or' => $request->meter_or_number,
                         'remarks' => $request->remarks,
@@ -320,7 +314,7 @@ class ChangeMeterApiController extends Controller
                         'new_meter_no' => $request->new_meter_no,
                         'date_time_acted' => $request->date_time_acted,
                         'status' => $request->status,
-                        'account_no' => substr($request->account_number, 0, 2) . '-' . substr($request->account_number, 2, 4) . '-' . substr($request->account_number, 6, 4),
+                        'account_no' => substr($request->account_number, 0, 2).'-'.substr($request->account_number, 2, 4).'-'.substr($request->account_number, 6, 4),
                         'assigned_meter' => $request->assignedMeter ? [
                             'serial_number' => $request->assignedMeter->serial_number,
                             'leyeco_seal_number' => $request->assignedMeter->leyeco_seal_number,
@@ -329,16 +323,17 @@ class ChangeMeterApiController extends Controller
                             'meter_code' => $request->assignedMeter->meterType ? $request->assignedMeter->meterType->meter_code : null,
                         ] : null,
                     ];
-                }); 
+                });
+
             return response()->json([
                 'success' => true,
                 'data' => $changeMeterRequests,
-                'count_of_requests' => $changeMeterRequests->count()
+                'count_of_requests' => $changeMeterRequests->count(),
             ], 200);
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Error fetching change meter request history: ' . $e->getMessage()
+                'message' => 'Error fetching change meter request history: '.$e->getMessage(),
             ], 500);
         }
     }
@@ -357,7 +352,7 @@ class ChangeMeterApiController extends Controller
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Error fetching KWH meter damage causes: ' . $e->getMessage()
+                'message' => 'Error fetching KWH meter damage causes: '.$e->getMessage(),
             ], 500);
         }
     }
@@ -394,7 +389,7 @@ class ChangeMeterApiController extends Controller
                 'longitude' => 'required_with:consumer_signature_data|numeric|between:-180,180',
                 'gps_accuracy' => 'nullable|numeric',
             ]);
-        } else if ($request->status == 3) {
+        } elseif ($request->status == 3) {
             // Status 3 (acted-not-completed) - these fields are optional
             $request->validate([
                 'meter_no' => 'nullable|string',
@@ -411,7 +406,7 @@ class ChangeMeterApiController extends Controller
         if ($existingRequest->status == 2) {
             return response()->json([
                 'success' => false,
-                'message' => 'This meter request has already been acted upon and cannot be posted again.'
+                'message' => 'This meter request has already been acted upon and cannot be posted again.',
             ], 400);
         }
 
@@ -425,7 +420,7 @@ class ChangeMeterApiController extends Controller
         if ($existingRequest->crew != $loggedInCrewId) {
             return response()->json([
                 'success' => false,
-                'message' => 'You are not authorized to post this meter request.'
+                'message' => 'You are not authorized to post this meter request.',
             ], 403);
         }
 
@@ -434,7 +429,7 @@ class ChangeMeterApiController extends Controller
 
     private function checkMeterNumberUniqueness(Request $request)
     {
-        if (!$request->meter_no) {
+        if (! $request->meter_no) {
             return null;
         }
 
@@ -450,12 +445,13 @@ class ChangeMeterApiController extends Controller
 
         if ($existingChangeMeterRequest || $existingPostedMeter) {
             $control_no = $existingChangeMeterRequest ? $existingChangeMeterRequest->control_no : $existingPostedMeter->sco_no;
+
             return response()->json([
                 'success' => false,
                 'message' => 'Meter number already exists',
                 'error_type' => 'meter_validation',
                 'existing_control_no' => $control_no,
-                'field' => 'meter_no'
+                'field' => 'meter_no',
             ], 422);
         }
 
@@ -464,7 +460,7 @@ class ChangeMeterApiController extends Controller
 
     private function checkSealNumberUniqueness(Request $request)
     {
-        if (!$request->seal_no) {
+        if (! $request->seal_no) {
             return null;
         }
 
@@ -478,7 +474,7 @@ class ChangeMeterApiController extends Controller
                 'message' => 'Seal number already exists',
                 'error_type' => 'seal_validation',
                 'existing_control_no' => $existingSeal->sco_no,
-                'field' => 'seal_no'
+                'field' => 'seal_no',
             ], 422);
         }
 
@@ -487,7 +483,7 @@ class ChangeMeterApiController extends Controller
 
     private function checkErcSealUniqueness(Request $request)
     {
-        if (!$request->erc_seal) {
+        if (! $request->erc_seal) {
             return null;
         }
 
@@ -501,21 +497,23 @@ class ChangeMeterApiController extends Controller
                 'message' => 'ERC seal number already exists',
                 'error_type' => 'erc_seal_validation',
                 'existing_control_no' => $existingErcSeal->sco_no,
-                'field' => 'erc_seal'
+                'field' => 'erc_seal',
             ], 422);
         }
 
         return null;
     }
 
-    private function storeConsumerSignature(Request $request)
+    /**
+     * Save the consumer's signature as part of the posting (runs inside its transaction).
+     *
+     * @throws ConsumerSignatureNotSaved
+     */
+    private function storeConsumerSignature(Request $request): void
     {
-        $metadata = [
-            'position' => $request->consumer_position ?? 'Consumer',
-            'device_info' => $request->header('User-Agent'),
-            'collected_at' => now()->toISOString(),
-            'accuracy' => $request->gps_accuracy,
-        ];
+        if (! $request->consumer_signature_data || ! $request->consumer_name) {
+            return;
+        }
 
         $signatureResult = $this->signatureService->storeConsumerSignature(
             $request->cm_id,
@@ -523,197 +521,16 @@ class ChangeMeterApiController extends Controller
             $request->consumer_name,
             $request->latitude,
             $request->longitude,
-            $metadata
+            [
+                'position' => $request->consumer_position ?? 'Consumer',
+                'device_info' => $request->header('User-Agent'),
+                'collected_at' => now()->toISOString(),
+                'accuracy' => $request->gps_accuracy,
+            ]
         );
 
-        if (!$signatureResult['success']) {
-            DB::rollback();
-            return response()->json([
-                'success' => false,
-                'message' => 'Failed to save consumer signature: ' . $signatureResult['message']
-            ], 400);
-        }
-
-        return null;
-    }
-
-    private function buildDateTimeActed(Request $request): ?string
-    {
-        if ($request->date_acted && $request->time) {
-            return \Carbon\Carbon::createFromFormat('Y-m-d H:i', $request->date_acted . ' ' . $request->time)->format('Y-m-d H:i:s');
-        }
-
-        return null;
-    }
-
-    private function updateChangeMeterRequest(ChangeMeterRequest $change_meter_request, Request $request, ?string $dateTimeActed): void
-    {
-        $crew_id = auth()->user()->change_meter_contractor->id;
-
-        $dataToUpdate = [
-            "new_meter_no" => $request->meter_no,
-            "date_time_acted" => $dateTimeActed,
-            "care_of" => $request->care_of,
-            "last_reading" => $request->last_reading,
-            "initial_reading" => $request->reading_initial,
-            "crew" => $crew_id,
-            "status" => $request->status,
-            "damage_cause" => $request->damage_cause,
-            "crew_remarks" => $request->crew_remarks,
-            "email" => $request->email,
-        ];
-
-        // Remove any null values from the update array
-        $dataToUpdate = array_filter($dataToUpdate, function ($value) {
-            return !is_null($value);
-        });
-
-        $change_meter_request->update($dataToUpdate);
-    }
-
-    private function syncKwhMeterInventory(ChangeMeterRequest $change_meter_request, Request $request): void
-    {
-        // if the changemeter is for liquidation update the status of kwh meter serial number to 1 (active) in the kwh meter inventory
-        if (!$change_meter_request->kwh_meter_request_id) {
-            return;
-        }
-
-        $change_meter_request->kwhMeterRequest->kwhMeterRequestSerialNumbers()
-            ->where('change_meter_request_id', $change_meter_request->id)
-            ->update([
-                'status' => 1,
-                'action_status' => $request->status == 1 ? false : ($request->status == 2 ? true : null), // if status is acted-notcompleted, set action_status to false, if acted-completed, set action to true, else set to null
-            ]);
-
-        $serialRows = $change_meter_request->kwhMeterRequest
-            ->kwhMeterRequestSerialNumbers()
-            ->where('change_meter_request_id', $change_meter_request->id)
-            ->get();
-
-        if ($change_meter_request->status == 1) {
-            $serialRows->each(function ($serial) use ($change_meter_request) {
-                $serial->meter()->update([
-                    'control_type' => 'kWh Meter Request',
-                    'control_no' => $change_meter_request->kwhMeterRequest->control_no,
-                    'account_number' => null,
-                ]);
-            });
-        }
-
-        if ($change_meter_request->status == 2) {
-            $serialRows->each(function ($serial) use ($change_meter_request) {
-                $serial->meter()->update([
-                    'control_type' => 'Change Meter',
-                    'control_no' => $change_meter_request->control_no,
-                    'account_number' => $change_meter_request->account_number,
-                ]);
-            });
+        if (! $signatureResult['success']) {
+            throw new ConsumerSignatureNotSaved($signatureResult['message']);
         }
     }
-
-    private function createPostingHistory(ChangeMeterRequest $change_meter_request, Request $request, ?string $dateTimeActed): void
-    {
-        // Create posting history record if the status is acted-completed (2)
-        ChangeMeterRequestPostingHistory::create([
-            "sco_no" => $change_meter_request->control_no,
-            "old_meter_no" => $change_meter_request->old_meter_no,
-            "new_meter_no" => $change_meter_request->new_meter_no,
-            "process_date" => date('Y-m-d', strtotime($change_meter_request->created_at)),
-            "date_installed" => $request->date_acted ? date('Y-m-d H:i:s', strtotime($request->date_acted)) : null,
-            "action_status" => $change_meter_request->status,
-            "leyeco_seal_no" => $request->seal_no,
-            "serial_no" => null,
-            "area" => $change_meter_request->area?->name,
-            "feeder" => $change_meter_request->feeder?->feeder_name,
-            "erc_seal_no" => $request->erc_seal,
-            "posted_by" => auth()->id(),
-            "created_at" => \Carbon\Carbon::now(),
-            "account_no" => $change_meter_request->account_number,
-        ]);
-    }
-
-    private function updateBillingSystem(ChangeMeterRequest $change_meter_request, Request $request): void
-    {
-        $existingRemarks = DB::connection('sqlSrvBilling')
-            ->table('Consumers Table')
-            ->where('Accnt No', $change_meter_request->account_number)
-            ->value('Remarks') ?? '';
-
-        // check if the account has email address
-        $existingEmail = DB::connection('sqlSrvBilling')
-            ->table('Consumers Table')
-            ->where('Accnt No', $change_meter_request->account_number)
-            ->value('emailadd') ?? '';
-
-        // if the consumers does not have email address in the billing system and the consumer position is owner, use the email address from the request to update the billing system and use it for sending email notification
-        $emailAddress = $existingEmail == null && $request->consumer_position == 'Owner' ? $request->email : $existingEmail;
-
-        // Remove leading and trailing spaces
-        $existingRemarks = trim($existingRemarks);
-
-        $completeRemarks = ' OM: ' . $change_meter_request->old_meter_no . ' DI: ' . date('m/d/y', strtotime($request->date_acted));
-
-        $newRemarks = substr($existingRemarks . $completeRemarks, 0);
-
-        DB::connection('sqlSrvBilling')
-            ->table('Consumers Table')
-            ->where('Accnt No', $change_meter_request->account_number)
-            ->update([
-                'Serial No' => $change_meter_request->new_meter_no,
-                'Brand' => $change_meter_request->assignedMeter && $change_meter_request->assignedMeter->meterType ? $change_meter_request->assignedMeter->meterType->meter_brand : null,
-                'TypeMtr' => $change_meter_request->assignedMeter && $change_meter_request->assignedMeter->meterType ? $change_meter_request->assignedMeter->meterType->meter_code : null,
-                'Remarks' => $newRemarks,
-                'emailadd' => $emailAddress,
-            ]);
-    }
-
-    private function sendEmailNotification(ChangeMeterRequest $change_meter_request): void
-    {
-        // Send email notification if email exists
-        if (!empty($change_meter_request->email)) {
-            try {
-                Notification::route('mail', $change_meter_request->email)
-                    ->notify(new ChangeMeterCompletedNotification($change_meter_request));
-            } catch (\Exception $e) {
-                // Log email error but don't fail the transaction
-                Log::error('Failed to send change meter completion email: ' . $e->getMessage());
-            }
-        }
-    }
-
-    private function sendSmsNotifications(ChangeMeterRequest $change_meter_request): void
-    {
-        if ($change_meter_request->contact_no && $change_meter_request->status == 2) {
-            app(M360SmsService::class)->sendTemplate(
-                to: [$change_meter_request->contact_no],
-                template: SmsTemplate::RequestCompleted,
-                data: [
-                    'CONTROL_NO'   => $change_meter_request->control_no,
-                    'ACCOUNT_NO'   => $change_meter_request->account_number,
-                    'ACCOUNT_NAME' => $change_meter_request->full_name,
-                    'ADDRESS'      => $change_meter_request->address,
-                    'ACKNOWLEDGE_BY'      => $change_meter_request->customerSignature->signatory_name ?? 'NONE',
-                    'COMPLETION_DATE' => $change_meter_request->date_time_acted->format('F j, Y h:i A'),
-                ],
-                renderer: app(SmsTemplateRenderer::class),
-            );
-        }
-
-        if ($change_meter_request->contact_no && $change_meter_request->status == 1) {
-            app(M360SmsService::class)->sendTemplate(
-                to: [$change_meter_request->contact_no],
-                template: SmsTemplate::RequestNotCompleted,
-                data: [
-                    'CONTROL_NO'   => $change_meter_request->control_no,
-                    'ACCOUNT_NO'   => $change_meter_request->account_number,
-                    'ACCOUNT_NAME' => $change_meter_request->full_name,
-                    'ADDRESS'      => $change_meter_request->address,
-                    'DATE_ACTED' => $change_meter_request->date_time_acted->format('F j, Y h:i A'),
-                    'REASON' => $change_meter_request->crew_remarks ?? 'No reason provided',
-                ],
-                renderer: app(SmsTemplateRenderer::class),
-            );
-        }
-    }
-
 }
