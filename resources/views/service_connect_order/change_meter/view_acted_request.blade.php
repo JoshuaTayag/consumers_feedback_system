@@ -150,9 +150,11 @@
                         {{$cm_request->status == 1 ? 'ACTED - NOT COMPLETED' : ($cm_request->status == 2 ? 'ACTED - COMPLETED' : ($cm_request->status == 3 ? 'DISPATCHED' : 'UNACTED')) }}
                       </span>
                       @if($cm_request->status == 2)
+                        @can('change-meter-request-reset-status')
                         <button type="button" class="btn btn-sm btn-link p-0 ms-2" data-bs-toggle="modal" data-bs-target="#resetStatusModal" title="Reset Status">
                           <i class="fa fas fa-arrow-rotate-left"></i>
                         </button>
+                        @endcan
                       @endif
                     </div>
                   </div>

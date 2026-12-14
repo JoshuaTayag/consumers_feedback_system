@@ -30,21 +30,39 @@ use App\Models\Employee;
 use App\Models\DataManagement\Feeder;
 use App\Models\DataManagement\Area;
 use App\Models\ChangeMeterRequestSlip;
+use App\Services\ChangeMeter\ChangeMeterRequestNotifier;
+use App\Services\ChangeMeter\HousewiringChangeMeterRecord;
+use App\Support\MultiConnectionTransaction;
+use Illuminate\Validation\Rule;
+use Throwable;
 
 class ChangeMeterRequestController extends Controller
 {
-  protected $changeMeterService;
-  protected $signatureService;
+  private const ANY_CHANGE_METER_PERMISSION = 'change-meter-request-list|change-meter-request-create|change-meter-request-edit|change-meter-request-delete|change-meter-request-dispatch|change-meter-request-assign|change-meter-request-post|change-meter-request-reset-status';
 
-  function __construct(ChangeMeterService $changeMeterService, SignatureService $signatureService)
-  {
-    $this->changeMeterService = $changeMeterService;
-    $this->signatureService = $signatureService;
-    $this->middleware('permission:change-meter-request-list|change-meter-request-create|change-meter-request-edit|change-meter-request-delete', ['only' => ['index']]);
+  private const FEE_FIELDS = ['membership', 'energy_deposit', 'conn_fee', 'xformer_rental', 'xformer_test', 'xformer_installation', 'xformer_removal', 'consumer_xfmr', 'consumer_pole', 'grounding_clamp', 'grounding_rod', 'meter_seal', 'hotline_clamp', 'meter_accessories', 'discredit_fee', 'calibration_fee', 'others', 'housewiring_kit', 'excess_conductor', 'conductor_duplex', 'circuit_breaker'];
+
+  public function __construct(
+    protected ChangeMeterService $changeMeterService,
+    protected SignatureService $signatureService,
+    private MultiConnectionTransaction $multiConnectionTransaction,
+    private HousewiringChangeMeterRecord $housewiringRecord,
+    private ChangeMeterRequestNotifier $notifier,
+  ) {
+    $this->middleware('permission:' . self::ANY_CHANGE_METER_PERMISSION, ['only' => [
+      'index', 'show', 'view', 'search', 'printChangeMeterRequest', 'viewReport', 'generateReport',
+      'getAuditLogs', 'exportAuditLogs', 'getKwhMeterRequestDetails', 'getKwhMeterSerialNumbers',
+      'getMeterSealDetails', 'validateMeterPosting',
+    ]]);
+    // The CM Request Slip create/edit pages also look up accounts here.
+    $this->middleware('permission:' . self::ANY_CHANGE_METER_PERMISSION . '|change-meter-request-slip-create|change-meter-request-slip-edit', ['only' => ['getAccountDetails']]);
     $this->middleware('permission:change-meter-request-create', ['only' => ['create', 'store']]);
     $this->middleware('permission:change-meter-request-edit', ['only' => ['edit', 'update']]);
-    $this->middleware('permission:change-meter-request-dispatch', ['only' => ['cmDispatched']]);
+    $this->middleware('permission:change-meter-request-delete', ['only' => ['destroy']]);
+    $this->middleware('permission:change-meter-request-dispatch', ['only' => ['cmDispatched', 'cmTransferOfDispatching']]);
     $this->middleware('permission:change-meter-request-assign', ['only' => ['cmAssignMeter']]);
+    $this->middleware('permission:change-meter-request-post', ['only' => ['meterPosting']]);
+    $this->middleware('permission:change-meter-request-reset-status', ['only' => ['resetStatus']]);
   }
 
   /**
@@ -99,19 +117,6 @@ class ChangeMeterRequestController extends Controller
    */
   public function store(Request $request)
   {
-    // dd($request->all());
-    $change_meter_request_exists = ChangeMeterRequest::where('account_number', $request->electric_service_detail)
-      ->where(function ($query) {
-        $query->where('status', null)->orWhere('status', 3); // dispatched to crew or pending for posting
-      })
-      ->whereNull('deleted_at'); // exclude archived records
-
-    if ($change_meter_request_exists->exists()) {
-      // Record exists and is not archived
-      return redirect(route('indexCM'))->withWarning('This account has pending request! </br> Control No:' . $change_meter_request_exists->first('control_no')->control_no);
-    }
-
-    // validate requests
     $this->validate($request, [
       'electric_service_detail' => ['required', 'string', 'max:255'],
       'first_name' => ['required', 'string', 'max:255'],
@@ -124,146 +129,135 @@ class ChangeMeterRequestController extends Controller
       'membership_or' => ['nullable'],
       'email' => ['nullable', 'email', 'max:255'],
       'process_date' => ['required'],
-      'meter_no' => ['nullable', 'unique:sqlSrvHousewiring.Service Connect Table,MeterNo'],
-
-      // Liquidation fields validation
-      // 'kwh_meter_request_control_no' => ['required'],
+      'meter_no' => ['nullable', Rule::unique('sqlSrvHousewiring.Service Connect Table', 'MeterNo')],
+      'request_slip_id' => ['nullable', 'integer'],
     ]);
 
-    $year = date('y');
+    $unfinishedRequest = ChangeMeterRequest::notYetActed()
+      ->where('account_number', $request->electric_service_detail)
+      ->first();
 
-    $control_id = Helper::IDGeneratorChangeMeter(new ChangeMeterRequest(), 'control_no', 5, $year, 'CM');
-
-    DB::beginTransaction();
-    try {
-      $kwhMeterRequest = KwhMeterRequest::find($request->kwh_meter_request_control_no);
-
-      // Perform the first operation (creating a record in ServiceConnectOrder)
-      $change_meter_request = ChangeMeterRequest::create([
-        'control_no' => $control_id,
-        'first_name' => $request->first_name,
-        'middle_name' => null,
-        'last_name' => $request->last_name,
-        'contact_no' => $request->contact_no,
-        'area_id' => $request->area_id,
-        'municipality_id' => $request->municipality,
-        'barangay_id' => $request->barangay,
-        'sitio' => $request->sitio,
-        'account_number' => $request->electric_service_detail,
-        'care_of' => $request->care_of,
-        'feeder_id' => $request->feeder_id,
-        'membership_or' => $request->membership_or,
-        'consumer_type' => $request->consumer_type ? $request->consumer_type : 'N/A',
-        'old_meter_no' => $request->old_meter,
-        'meter_or_number' => $request->meter_or_no,
-        'meter_or_date' => null,
-        'new_meter_no' => null,
-        'type_of_meter' => $kwhMeterRequest->meter_code_id ?? null,
-        'last_reading' => $request->last_reading,
-        'initial_reading' => $request->reading_initial,
-        'remarks' => $request->remarks,
-        'location' => $request->location,
-        'crew' => null,
-        'date_time_acted' => null,
-        'status' => null,
-        'damage_cause' => null,
-        'crew_remarks' => null,
-        'created_by' => Auth::id(),
-        'created_at' => Carbon::today(),
-        'process_date' => $request->process_date,
-        'kwh_meter_request_id' => $request->kwh_meter_request_control_no,
-        'email' => $request->email,
-      ]);
-
-      if ($request->request_slip_id) {
-        // Additional logic if the request is from a request slip
-        $requestSlip = ChangeMeterRequestSlip::find($request->request_slip_id);
-        if ($requestSlip) {
-          $requestSlip->status = 2;
-          $requestSlip->change_meter_request_id = $change_meter_request->id;
-          $requestSlip->save();
-        }
-      }
-
-      // check if there is a payment for meter accessories or calibration fee
-      if ($request->meter_accessories > 0 || $request->calibration_fee > 0) {
-        DB::connection('sqlSrvHousewiring')
-          ->table('Transaction Table')
-          ->insert([
-            'SCONo' => $control_id,
-            'Kwhm Deposit' => $request->meter_accessories ? $request->meter_accessories : 0.0,
-            'Calibration' => $request->calibration_fee ? $request->calibration_fee : 0.0,
-            'VATPercentage' => 0.12,
-            'WireUnitCost' => 35.0,
-            'MeterSeal' => 0.0,
-          ]);
-
-        DB::connection('sqlSrvHousewiring')
-          ->table('Service Connect Table')
-          ->insert([
-            'SCONo' => $control_id,
-            'Lastname' => $request->last_name,
-            'Firstname' => $request->first_name,
-            'ProcessDate' => $request->process_date,
-            'ConsumerType' => $request->consumer_type . '/ChangeMeter',
-            'MeterNo' => $request->meter_no,
-            'Remarks' => $request->remarks,
-            'Qty' => 1,
-            'LogName' => Auth::user()->name,
-            'ContactNo' => $request->contact_no,
-            'Location' => $request->location,
-            'Address' => $change_meter_request->address,
-            'OwnerCP' => $request->contact_no,
-            'Municipality' => $change_meter_request->municipality->municipality_name,
-            'Brgy' => $change_meter_request->barangay->barangay_name,
-            'Sitio' => $change_meter_request->sitio,
-          ]);
-      }
-
-      $feeFields = ['membership', 'energy_deposit', 'conn_fee', 'xformer_rental', 'xformer_test', 'xformer_installation', 'xformer_removal', 'consumer_xfmr', 'consumer_pole', 'grounding_clamp', 'grounding_rod', 'meter_seal', 'hotline_clamp', 'meter_accessories', 'discredit_fee', 'calibration_fee', 'others', 'housewiring_kit', 'excess_conductor', 'conductor_duplex', 'circuit_breaker'];
-
-      foreach ($feeFields as $feeField) {
-        if ($request->$feeField > 0) {
-          // $vat = $request->$feeField * .12;
-          // $vatable_value = $feeField == 'meter_accessories' ? $request->$feeField + $vat : $request->$feeField;
-          ChangeMeterRequestFees::create([
-            'cm_control_no' => $change_meter_request->id,
-            'fees' => $feeField,
-            'amount' => $request->$feeField,
-          ]);
-        }
-      }
-
-      // send sms notification to the consumer if contact number is provided
-      if ($change_meter_request->contact_no) {
-        app(M360SmsService::class)->sendTemplate(
-          to: [$change_meter_request->contact_no],
-          template: SmsTemplate::RequestReceived,
-          data: [
-            'CONTROL_NO' => $change_meter_request->control_no,
-            'ACCOUNT_NO' => $change_meter_request->account_number,
-            'ACCOUNT_NAME' => $change_meter_request->full_name,
-            'ADDRESS' => $change_meter_request->address,
-            'REQUEST_DATE' => $change_meter_request->created_at->format('F j, Y'),
-          ],
-          renderer: app(SmsTemplateRenderer::class),
-        );
-      }
-
-      DB::commit();
-      if ($request->request_slip_id) {
-        return redirect(route('change-meter-request-slip.index'))->withSuccess('Record Successfully Created! </br> SCO No:' . $control_id);
-      }
-      return redirect(route('indexCM'))->withSuccess('Record Successfully Created! </br> SCO No:' . $control_id);
-    } catch (\Exception $e) {
-      // If an exception occurs during the transaction, rollback all changes
-      DB::rollback();
-
-      // Optionally, handle the exception (log it, display an error message, etc.)
-      // For example:
-      // Log::error($e->getMessage());
-      return response()->$e;
+    if ($unfinishedRequest) {
+      return redirect(route('indexCM'))->withWarning('This account has pending request! </br> Control No:' . $unfinishedRequest->control_no);
     }
+
+    $requestSlip = null;
+    if ($request->filled('request_slip_id')) {
+      $requestSlip = ChangeMeterRequestSlip::find($request->request_slip_id);
+
+      if (! $requestSlip || ! $requestSlip->canBeChanged()) {
+        return redirect(route('change-meter-request-slip.index'))->withError('This slip is no longer pending, so it cannot be accepted.');
+      }
+    }
+
+    try {
+      $changeMeterRequest = $this->multiConnectionTransaction->run([null, 'sqlSrvHousewiring'], function () use ($request, $requestSlip) {
+        $kwhMeterRequest = KwhMeterRequest::find($request->kwh_meter_request_control_no);
+
+        $changeMeterRequest = ChangeMeterRequest::create([
+          'control_no' => Helper::IDGeneratorChangeMeter(new ChangeMeterRequest(), 'control_no', 5, date('y'), 'CM'),
+          'first_name' => $request->first_name,
+          'middle_name' => null,
+          'last_name' => $request->last_name,
+          'contact_no' => $request->contact_no,
+          'area_id' => $request->area_id,
+          'municipality_id' => $request->municipality,
+          'barangay_id' => $request->barangay,
+          'sitio' => $request->sitio,
+          'account_number' => $request->electric_service_detail,
+          'care_of' => $request->care_of,
+          'feeder_id' => $request->feeder_id,
+          'membership_or' => $request->membership_or,
+          'consumer_type' => $request->consumer_type ?: 'N/A',
+          'old_meter_no' => $request->old_meter,
+          'meter_or_number' => $request->meter_or_no,
+          'meter_or_date' => null,
+          'new_meter_no' => null,
+          'type_of_meter' => $kwhMeterRequest->meter_code_id ?? null,
+          'last_reading' => $request->last_reading,
+          'initial_reading' => $request->reading_initial,
+          'remarks' => $request->remarks,
+          'location' => $request->location,
+          'crew' => null,
+          'date_time_acted' => null,
+          'status' => null,
+          'damage_cause' => null,
+          'crew_remarks' => null,
+          'created_by' => Auth::id(),
+          'created_at' => Carbon::today(),
+          'process_date' => $request->process_date,
+          'kwh_meter_request_id' => $request->kwh_meter_request_control_no,
+          'email' => $request->email,
+        ]);
+
+        if ($requestSlip) {
+          $requestSlip->forceFill([
+            'status' => ChangeMeterRequestSlip::STATUS_ACCEPTED,
+            'change_meter_request_id' => $changeMeterRequest->id,
+          ])->save();
+        }
+
+        $this->syncFees($changeMeterRequest, $request);
+        $this->housewiringRecord->sync($changeMeterRequest, $this->housewiringDetails($request));
+
+        return $changeMeterRequest;
+      });
+    } catch (Throwable $exception) {
+      Log::error('Creating a change meter request failed', ['error' => $exception->getMessage()]);
+
+      return back()->withInput()->withError('The change meter request could not be saved. Nothing was changed. Please try again.');
+    }
+
+    $this->notifier->requestReceived($changeMeterRequest);
+
+    $successMessage = 'Record Successfully Created! </br> SCO No:' . $changeMeterRequest->control_no;
+
+    if ($requestSlip) {
+      return redirect(route('change-meter-request-slip.index'))->withSuccess($successMessage);
+    }
+
+    return redirect(route('indexCM'))->withSuccess($successMessage);
+  }
+
+  /**
+   * Create, update or remove the request's fees from the schedule of fees inputs.
+   * A fee left out of the request is kept as it is.
+   */
+  private function syncFees(ChangeMeterRequest $changeMeterRequest, Request $request): void
+  {
+    $existingFees = $changeMeterRequest->cmr_fees()->get()->keyBy('fees');
+
+    foreach (self::FEE_FIELDS as $feeField) {
+      $newAmount = $request->input($feeField);
+      $existingFee = $existingFees->get($feeField);
+
+      if ($newAmount > 0) {
+        if (! $existingFee) {
+          ChangeMeterRequestFees::create([
+            'cm_control_no' => $changeMeterRequest->id,
+            'fees' => $feeField,
+            'amount' => $newAmount,
+          ]);
+        } elseif ($existingFee->amount != $newAmount) {
+          $existingFee->update(['amount' => $newAmount]);
+        }
+      } elseif ($existingFee && $newAmount !== null) {
+        $existingFee->delete();
+      }
+    }
+  }
+
+  /**
+   * Values for the legacy Housewiring record that are not stored on the change meter request.
+   */
+  private function housewiringDetails(Request $request): array
+  {
+    return [
+      'consumer_type' => $request->consumer_type,
+      'meter_no' => $request->meter_no,
+      'process_date' => $request->process_date,
+      'log_name' => Auth::user()->name,
+    ];
   }
 
   /**
@@ -271,7 +265,7 @@ class ChangeMeterRequestController extends Controller
    */
   public function show(string $id)
   {
-    //
+    return redirect()->route('viewCM', $id);
   }
 
   /**
@@ -279,9 +273,9 @@ class ChangeMeterRequestController extends Controller
    */
   public function edit(string $id)
   {
-    $change_meter_request = ChangeMeterRequest::with('cmr_fees', 'kwhMeterRequestSerialNumbers.meter.meterType')->find($id);
-    if ($change_meter_request->date_time_acted) {
-      return redirect(route('indexCM'))->withWarning("Can't Update Record!");
+    $change_meter_request = ChangeMeterRequest::with('cmr_fees', 'kwhMeterRequestSerialNumbers.meter.meterType')->findOrFail($id);
+    if (! $change_meter_request->isEditable()) {
+      return redirect(route('indexCM'))->withWarning('Only pending requests without an assigned meter can be updated.');
     } else {
       $barangays = DB::connection('sqlSrvMembership')->table('Barangay Table')->select('*')->orderBy('Brgy', 'asc')->get();
 
@@ -308,6 +302,12 @@ class ChangeMeterRequestController extends Controller
    */
   public function update(Request $request, string $id)
   {
+    $changeMeterRequest = ChangeMeterRequest::findOrFail($id);
+
+    if (! $changeMeterRequest->isEditable()) {
+      return redirect(route('indexCM'))->withWarning('Only pending requests without an assigned meter can be updated.');
+    }
+
     $this->validate($request, [
       'first_name' => ['required', 'string', 'max:255'],
       'last_name' => ['required', 'string', 'max:255'],
@@ -319,140 +319,49 @@ class ChangeMeterRequestController extends Controller
       'membership_or' => ['nullable'],
       'email' => ['nullable', 'email', 'max:255'],
       'consumer_type' => ['required'],
-      'meter_no' => ['nullable', 'unique:sqlSrvHousewiring.Service Connect Table,MeterNo,' . $id . ',id'],
-      // 'meter_code_no' => ['required_without:kwh_meter_request_control_no'],
+      'meter_no' => ['nullable', Rule::unique('sqlSrvHousewiring.Service Connect Table', 'MeterNo')->ignore($changeMeterRequest->control_no, 'SCONo')],
       'process_date' => ['required'],
-      // 'kwh_meter_request_control_no' => ['required'],
     ]);
 
-    $change_meter_request = ChangeMeterRequest::findOrFail($id);
-    if (!$change_meter_request) {
-      return redirect()
-        ->back()
-        ->withInput()
-        ->withErrors(['Invalid change meter request']);
-    }
-
-    // Start the transaction BEFORE any writes happen
-    DB::beginTransaction();
     try {
-      $kwhMeterRequest = KwhMeterRequest::find($request->kwh_meter_request_control_no);
+      $this->multiConnectionTransaction->run([null, 'sqlSrvHousewiring'], function () use ($request, $changeMeterRequest) {
+        $kwhMeterRequest = KwhMeterRequest::find($request->kwh_meter_request_control_no);
 
-      // Update the existing record with new data
-      $change_meter_request->update([
-        'first_name' => $request->first_name,
-        'middle_name' => null,
-        'last_name' => $request->last_name,
-        'contact_no' => $request->contact_no,
-        'area_id' => $request->area_id,
-        'municipality_id' => $request->municipality,
-        'barangay_id' => $request->barangay,
-        'sitio' => $request->sitio,
-        'care_of' => $request->care_of,
-        'feeder_id' => $request->feeder_id,
-        'membership_or' => $request->membership_or,
-        'consumer_type' => $request->consumer_type,
-        'old_meter_no' => $request->old_meter,
-        'meter_or_number' => $request->meter_or_no,
-        'meter_or_date' => null,
-        'new_meter_no' => null,
-        'type_of_meter' => $kwhMeterRequest->meter_code_id ?? null,
-        'last_reading' => $request->last_reading,
-        'initial_reading' => $request->reading_initial,
-        'remarks' => $request->remarks,
-        'location' => $request->location,
-        'crew' => null,
-        'date_time_acted' => null,
-        'status' => null,
-        'damage_cause' => null,
-        'crew_remarks' => null,
-        'kwh_meter_request_id' => $request->kwh_meter_request_control_no,
-        'email' => $request->email,
-        'updated_at' => now(),
-      ]);
-
-      $existingFees = ChangeMeterRequestFees::where('cm_control_no', $change_meter_request->id)->get()->keyBy('fees');
-
-      $feeFields = ['membership', 'energy_deposit', 'conn_fee', 'xformer_rental', 'xformer_test', 'xformer_installation', 'xformer_removal', 'consumer_xfmr', 'consumer_pole', 'grounding_clamp', 'grounding_rod', 'meter_seal', 'hotline_clamp', 'meter_accessories', 'discredit_fee', 'calibration_fee', 'others', 'housewiring_kit', 'excess_conductor', 'conductor_duplex', 'circuit_breaker'];
-
-      foreach ($feeFields as $feeField) {
-        $newAmount = $request->$feeField;
-        if ($newAmount > 0) {
-          if ($existingFees->has($feeField)) {
-            $existingFee = $existingFees->get($feeField);
-            if ($existingFee->amount != $newAmount) {
-              $existingFee->update(['amount' => $newAmount]);
-            }
-          } else {
-            ChangeMeterRequestFees::create([
-              'cm_control_no' => $change_meter_request->id,
-              'fees' => $feeField,
-              'amount' => $newAmount,
-            ]);
-
-            DB::connection('sqlSrvHousewiring')
-              ->table('Transaction Table')
-              ->updateOrInsert(
-                [
-                  'SCONo' => $change_meter_request->control_no,
-                ],
-                [
-                  'Kwhm Deposit' => $request->meter_accessories ? $request->meter_accessories : 0.0,
-                  'Calibration' => $request->calibration_fee ? $request->calibration_fee : 0.0,
-                  'VATPercentage' => 0.12,
-                  'WireUnitCost' => 35.0,
-                  'MeterSeal' => 0.0,
-                ],
-              );
-
-            DB::connection('sqlSrvHousewiring')
-              ->table('Service Connect Table')
-              ->updateOrInsert(
-                [
-                  'SCONo' => $change_meter_request->control_no,
-                ],
-                [
-                  'SCONo' => $change_meter_request->control_no,
-                  'Lastname' => $request->last_name,
-                  'Firstname' => $request->first_name,
-                  'ProcessDate' => $request->process_date,
-                  'ConsumerType' => $request->consumer_type . '/ChangeMeter',
-                  'MeterNo' => $request->meter_no,
-                  'Remarks' => $request->remarks,
-                  'Qty' => 1,
-                  'LogName' => Auth::user()->name,
-                  'ContactNo' => $request->contact_no,
-                  'Location' => $request->location,
-                  'Address' => $change_meter_request->address,
-                  'OwnerCP' => $request->contact_no,
-                  'Municipality' => $change_meter_request->municipality->municipality_name,
-                  'Brgy' => $change_meter_request->barangay->barangay_name,
-                  'Sitio' => $change_meter_request->sitio,
-                ],
-              );
-          }
-        } else {
-          if ($existingFees->has($feeField) && $newAmount !== null) {
-            $existingFees->get($feeField)->delete();
-            DB::connection('sqlSrvHousewiring')->table('Transaction Table')->where('SCONo', $change_meter_request->control_no)->delete();
-            DB::connection('sqlSrvHousewiring')->table('Service Connect Table')->where('SCONo', $change_meter_request->control_no)->delete();
-          }
-        }
-      }
-
-      DB::commit();
-
-      return redirect(route('indexCM'))->withSuccess('Record Successfully Updated! </br> SCO No:' . $change_meter_request->control_no);
-    } catch (\Throwable $e) {
-      DB::rollback();
-
-      return redirect()
-        ->back()
-        ->withInput()
-        ->withErrors([
-          'error' => 'Something went wrong while updating the record: ' . $e->getMessage(),
+        $changeMeterRequest->update([
+          'first_name' => $request->first_name,
+          'middle_name' => null,
+          'last_name' => $request->last_name,
+          'contact_no' => $request->contact_no,
+          'area_id' => $request->area_id,
+          'municipality_id' => $request->municipality,
+          'barangay_id' => $request->barangay,
+          'sitio' => $request->sitio,
+          'care_of' => $request->care_of,
+          'feeder_id' => $request->feeder_id,
+          'membership_or' => $request->membership_or,
+          'consumer_type' => $request->consumer_type,
+          'old_meter_no' => $request->old_meter,
+          'meter_or_number' => $request->meter_or_no,
+          'meter_or_date' => null,
+          'type_of_meter' => $kwhMeterRequest->meter_code_id ?? null,
+          'last_reading' => $request->last_reading,
+          'initial_reading' => $request->reading_initial,
+          'remarks' => $request->remarks,
+          'location' => $request->location,
+          'kwh_meter_request_id' => $request->kwh_meter_request_control_no,
+          'email' => $request->email,
         ]);
+
+        $this->syncFees($changeMeterRequest, $request);
+        $this->housewiringRecord->sync($changeMeterRequest->refresh(), $this->housewiringDetails($request));
+      });
+    } catch (Throwable $exception) {
+      Log::error('Updating a change meter request failed', ['change_meter_request_id' => $changeMeterRequest->id, 'error' => $exception->getMessage()]);
+
+      return back()->withInput()->withError('The change meter request could not be updated. Nothing was changed. Please try again.');
     }
+
+    return redirect(route('indexCM'))->withSuccess('Record Successfully Updated! </br> SCO No:' . $changeMeterRequest->control_no);
   }
 
   /**
@@ -460,63 +369,51 @@ class ChangeMeterRequestController extends Controller
    */
   public function destroy(string $id)
   {
-    DB::beginTransaction();
-    try {
-      $change_meter_request = ChangeMeterRequest::findOrFail($id);
+    $changeMeterRequest = ChangeMeterRequest::findOrFail($id);
 
-      // Liquidation-type request: unlink tracking record
-      $change_meter_request
-        ->kwhMeterRequestSerialNumbers()
-        ->where('change_meter_request_id', $change_meter_request->id)
-        ->update(['change_meter_request_id' => null]);
-
-      // Restore the meter's link back to its original kWh meter request
-      $meter = Meter::where('serial_number', $change_meter_request->new_meter_no)->first();
-
-      if ($meter) {
-        $meter->update([
-          'control_type' => 'kWh Meter Request',
-          'account_number' => null,
-          'control_no' => $meter->currentKwhMeterRequest?->control_no,
-        ]);
-      } else {
-        Log::warning('Meter not found while archiving change meter request', [
-          'change_meter_request_id' => $change_meter_request->id,
-          'new_meter_no' => $change_meter_request->new_meter_no,
-        ]);
-      }
-
-      // revert to change meter request slip to pending
-      $change_meter_request
-        ->changeMeterRequestSlips()
-        ->where('change_meter_request_id', $change_meter_request->id)
-        ->update(['status' => 1, 'change_meter_request_id' => null]);
-
-      // Delete change meter request fees
-      ChangeMeterRequestFees::where('cm_control_no', $change_meter_request->id)->delete();
-      DB::connection('sqlSrvHousewiring')
-        ->table('Transaction Table')
-        ->where('SCONo', $change_meter_request->control_no)
-        ->update(['deleted_at' => now()]);
-      DB::connection('sqlSrvHousewiring')
-        ->table('Service Connect Table')
-        ->where('SCONo', $change_meter_request->control_no)
-        ->update(['deleted_at' => now()]);
-      // Delete the change meter request itself
-      $change_meter_request->delete();
-
-      DB::commit();
-
-      return redirect(route('indexCM'))->withSuccess('Record Successfully Archived!');
-    } catch (\Throwable $e) {
-      DB::rollback();
-
-      return redirect()
-        ->back()
-        ->withErrors([
-          'error' => 'Failed to delete the record: ' . $e->getMessage(),
-        ]);
+    if (! $changeMeterRequest->canBeArchived()) {
+      return redirect(route('indexCM'))->withError('An ACTED - COMPLETED request cannot be archived. Reset its status first.');
     }
+
+    try {
+      $this->multiConnectionTransaction->run([null, 'sqlSrvHousewiring'], function () use ($changeMeterRequest) {
+        // Liquidation-type request: unlink tracking record
+        $changeMeterRequest->kwhMeterRequestSerialNumbers()->update(['change_meter_request_id' => null]);
+
+        // Restore the meter's link back to its original kWh meter request
+        $meter = Meter::where('serial_number', $changeMeterRequest->new_meter_no)->first();
+
+        if ($meter) {
+          $meter->update([
+            'control_type' => 'kWh Meter Request',
+            'account_number' => null,
+            'control_no' => $meter->currentKwhMeterRequest?->control_no,
+          ]);
+        } elseif ($changeMeterRequest->new_meter_no) {
+          Log::warning('Meter not found while archiving change meter request', [
+            'change_meter_request_id' => $changeMeterRequest->id,
+            'new_meter_no' => $changeMeterRequest->new_meter_no,
+          ]);
+        }
+
+        // Put the accepted slip back to pending
+        $changeMeterRequest->changeMeterRequestSlips()->update([
+          'status' => ChangeMeterRequestSlip::STATUS_PENDING,
+          'change_meter_request_id' => null,
+        ]);
+
+        ChangeMeterRequestFees::where('cm_control_no', $changeMeterRequest->id)->delete();
+        $this->housewiringRecord->archive($changeMeterRequest);
+
+        $changeMeterRequest->delete();
+      });
+    } catch (Throwable $exception) {
+      Log::error('Archiving a change meter request failed', ['change_meter_request_id' => $changeMeterRequest->id, 'error' => $exception->getMessage()]);
+
+      return back()->withError('The record could not be archived. Nothing was changed. Please try again.');
+    }
+
+    return redirect(route('indexCM'))->withSuccess('Record Successfully Archived!');
   }
 
   public function printChangeMeterRequest(Request $request, string $id)
@@ -580,250 +477,208 @@ class ChangeMeterRequestController extends Controller
 
   public function meterPosting(Request $request)
   {
-    // dd($request->cm_id);
-    DB::beginTransaction();
-    try {
-      // Find the existing record
-      $change_meter_request = ChangeMeterRequest::findOrFail($request->cm_id);
+    $this->validate($request, [
+      'cm_id' => ['required', 'integer', 'exists:change_meter_requests,id'],
+      'status' => ['required', Rule::in([ChangeMeterRequest::STATUS_ACTED_NOT_COMPLETED, ChangeMeterRequest::STATUS_ACTED_COMPLETED])],
+      'date_acted' => ['required', 'date_format:Y-m-d'],
+      'time' => ['required', 'date_format:H:i'],
+      'meter_no' => ['nullable', 'required_if:status,' . ChangeMeterRequest::STATUS_ACTED_COMPLETED, 'string', 'max:255'],
+      'seal_no' => ['nullable', 'string', 'max:255'],
+      'erc_seal' => ['nullable', 'string', 'max:255'],
+      'damage_cause' => ['nullable', 'integer', 'exists:kwh_meter_damage_cause_types,id'],
+      'crew' => ['nullable', 'integer', 'exists:change_meter_contractors,id'],
+      'area_id' => ['nullable', 'integer', 'exists:areas,id'],
+      'feeder_id' => ['nullable', 'integer', 'exists:feeders,id'],
+      'care_of' => ['nullable', 'string', 'max:255'],
+      'last_reading' => ['nullable', 'numeric'],
+      'reading_initial' => ['nullable', 'numeric'],
+      'crew_remarks' => ['nullable', 'string'],
+    ], [
+      'meter_no.required_if' => 'The meter no. is required when the request is ACTED - COMPLETED.',
+    ]);
 
-      // Combine date and time
-      $dateTimeActed = null;
-      if ($request->date_acted && $request->time) {
-        $dateTimeActed = Carbon::createFromFormat('Y-m-d H:i', $request->date_acted . ' ' . $request->time)->format('Y-m-d H:i:s');
-      }
+    $changeMeterRequest = ChangeMeterRequest::findOrFail($request->cm_id);
 
-      // Prepare the data for updating
-      $dataToUpdate = [
-        'new_meter_no' => $request->meter_no,
-        'date_time_acted' => $dateTimeActed,
-        'care_of' => $request->care_of,
-        'feeder_id' => $request->feeder_id,
-        'area_id' => $request->area_id,
-        'last_reading' => $request->last_reading,
-        'initial_reading' => $request->reading_initial,
-        'crew' => $request->crew,
-        'status' => $request->status,
-        'damage_cause' => $request->damage_cause,
-        'crew_remarks' => $request->crew_remarks,
-      ];
-
-      // Remove any null values from the update array
-      $dataToUpdate = array_filter($dataToUpdate, function ($value) {
-        return !is_null($value);
-      });
-
-      // dd($change_meter_request->account_number);
-
-      // Update the existing record with new data
-      $change_meter_request->update($dataToUpdate);
-
-      // check if posting is installed
-      if ($change_meter_request->status == 2) {
-        $existingRemarks = DB::connection('sqlSrvBilling')->table('Consumers Table')->where('Accnt No', $change_meter_request->account_number)->value('Remarks') ?? '';
-
-        // Remove leading and trailing spaces
-        $existingRemarks = trim($existingRemarks);
-
-        $completeRemarks = '| OM: ' . $change_meter_request->old_meter_no . ' DI: ' . date('m/d/y', strtotime($request->date_acted));
-
-        $newRemarks = substr($existingRemarks . $completeRemarks, 0);
-
-        // update Consumers Table serial no and remarks
-        DB::connection('sqlSrvBilling')
-          ->table('Consumers Table')
-          ->where('Accnt No', $change_meter_request->account_number)
-          ->update([
-            'Serial No' => $change_meter_request->new_meter_no,
-            'Remarks' => $newRemarks,
-          ]);
-
-        // update meter status to unavailable if the old meter is posted and existing
-        $oldMeter = Meter::where('serial_number', $change_meter_request->old_meter_no)->first();
-        if ($oldMeter) {
-          $oldMeter->update([
-            'status' => 2, // unavailable
-          ]);
-        }
-
-        // add history to posted meters history if the status is acted completed
-        ChangeMeterRequestPostingHistory::create([
-          'sco_no' => $change_meter_request->control_no,
-          'old_meter_no' => $change_meter_request->old_meter_no,
-          'new_meter_no' => $change_meter_request->new_meter_no,
-          'process_date' => date('Y-m-d', strtotime($change_meter_request->created_at)),
-          'date_installed' => $request->date_acted ? date('Y-m-d H:i:s', strtotime($request->date_acted)) : null,
-          'action_status' => $change_meter_request->status,
-          'area' => $change_meter_request->area?->name,
-          'feeder' => $change_meter_request->feeder?->feeder_name,
-          'leyeco_seal_no' => $request->seal_no,
-          'serial_no' => null,
-          'erc_seal_no' => $request->erc_seal,
-          'posted_by' => Auth::id(),
-          'created_at' => Carbon::now(),
-          'account_no' => $change_meter_request->account_number,
-        ]);
-
-        // Send email notification if email exists
-        if (!empty($change_meter_request->email)) {
-          try {
-            Notification::route('mail', $change_meter_request->email)->notify(new ChangeMeterCompletedNotification($change_meter_request));
-          } catch (\Exception $e) {
-            // Log email error but don't fail the transaction
-            Log::error('Failed to send change meter completion email: ' . $e->getMessage());
-          }
-        }
-
-        if ($change_meter_request->contact_no && $change_meter_request->status == 2) {
-          app(M360SmsService::class)->sendTemplate(
-            to: [$change_meter_request->contact_no],
-            template: SmsTemplate::RequestCompleted,
-            data: [
-              'CONTROL_NO' => $change_meter_request->control_no,
-              'ACCOUNT_NO' => $change_meter_request->account_number,
-              'ACCOUNT_NAME' => $change_meter_request->full_name,
-              'ADDRESS' => $change_meter_request->address,
-              'ACKNOWLEDGE_BY' => $change_meter_request->customerSignature->signatory_name ?? 'NONE',
-              'COMPLETION_DATE' => $change_meter_request->date_time_acted->format('F j, Y h:i A'),
-            ],
-            renderer: app(SmsTemplateRenderer::class),
-          );
-        }
-
-        if ($change_meter_request->contact_no && $change_meter_request->status == 1) {
-          app(M360SmsService::class)->sendTemplate(
-            to: [$change_meter_request->contact_no],
-            template: SmsTemplate::RequestNotCompleted,
-            data: [
-              'CONTROL_NO' => $change_meter_request->control_no,
-              'ACCOUNT_NO' => $change_meter_request->account_number,
-              'ACCOUNT_NAME' => $change_meter_request->full_name,
-              'ADDRESS' => $change_meter_request->address,
-              'DATE_ACTED' => $change_meter_request->date_time_acted->format('F j, Y h:i A'),
-              'REASON' => $change_meter_request->crew_remarks ?? 'No reason provided',
-            ],
-            renderer: app(SmsTemplateRenderer::class),
-          );
-        }
-      }
-
-      // check if this change meter request is linked to a kwh meter request for liquidation purposes
-      if ($change_meter_request->kwh_meter_request_id) {
-        // change kwh meter request serial status to posted
-        $change_meter_request->kwhMeterRequest
-          ->kwhMeterRequestSerialNumbers()
-          ->where('change_meter_request_id', $change_meter_request->id)
-          ->update(['status' => 1]); // Assuming '1' indicates 'posted'
-
-        // Check and update liquidation status
-        // $change_meter_request->kwhMeterRequest->checkAndUpdateLiquidationStatus();
-      }
-
-      // dd($billing);
-      DB::commit();
-
-      return back()->withSuccess('Successfully Posted!');
-    } catch (\Exception $e) {
-      // If an exception occurs during the transaction, rollback all changes
-      DB::rollback();
-      // Optionally, handle the exception (log it, display an error message, etc.)
-      // For example:
-      // Log::error($e->getMessage());
-      return response()->json(['error' => $e], 500);
+    if (! $changeMeterRequest->canBePosted()) {
+      return back()->withError('This request is already ACTED - COMPLETED. Reset its status before posting it again.');
     }
+
+    $dateTimeActed = Carbon::createFromFormat('Y-m-d H:i', $request->date_acted . ' ' . $request->time);
+
+    try {
+      $this->multiConnectionTransaction->run([null, 'sqlSrvBilling'], function () use ($request, $changeMeterRequest, $dateTimeActed) {
+        $changeMeterRequest->update(array_filter([
+          'new_meter_no' => $request->meter_no,
+          'date_time_acted' => $dateTimeActed->format('Y-m-d H:i:s'),
+          'care_of' => $request->care_of,
+          'feeder_id' => $request->feeder_id,
+          'area_id' => $request->area_id,
+          'last_reading' => $request->last_reading,
+          'initial_reading' => $request->reading_initial,
+          'crew' => $request->crew,
+          'status' => $request->status,
+          'damage_cause' => $request->damage_cause,
+          'crew_remarks' => $request->crew_remarks,
+        ], fn ($value) => ! is_null($value)));
+
+        if ($changeMeterRequest->isCompleted()) {
+          $this->recordCompletedPosting($changeMeterRequest, $request);
+        }
+
+        // Liquidation: mark the kWh meter request serial of this change meter request as posted
+        if ($changeMeterRequest->kwh_meter_request_id) {
+          KwhMeterRequestSerialNumber::where('kwh_meter_request_id', $changeMeterRequest->kwh_meter_request_id)
+            ->where('change_meter_request_id', $changeMeterRequest->id)
+            ->update(['status' => 1]);
+        }
+      });
+    } catch (Throwable $exception) {
+      Log::error('Posting a change meter request failed', ['change_meter_request_id' => $changeMeterRequest->id, 'error' => $exception->getMessage()]);
+
+      return back()->withError('Posting failed. Nothing was saved. Please try again.');
+    }
+
+    if ($changeMeterRequest->isCompleted()) {
+      $this->notifier->completed($changeMeterRequest);
+    }
+
+    return back()->withSuccess('Successfully Posted!');
+  }
+
+  /**
+   * ACTED - COMPLETED: put the new meter on the consumer's Billing record and keep the posting history.
+   */
+  private function recordCompletedPosting(ChangeMeterRequest $changeMeterRequest, Request $request): void
+  {
+    $billingConsumers = DB::connection('sqlSrvBilling')->table('Consumers Table');
+
+    $existingRemarks = trim((clone $billingConsumers)->where('Accnt No', $changeMeterRequest->account_number)->value('Remarks') ?? '');
+    $postingRemarks = '| OM: ' . $changeMeterRequest->old_meter_no . ' DI: ' . date('m/d/y', strtotime($request->date_acted));
+
+    (clone $billingConsumers)
+      ->where('Accnt No', $changeMeterRequest->account_number)
+      ->update([
+        'Serial No' => $changeMeterRequest->new_meter_no,
+        'Remarks' => $existingRemarks . $postingRemarks,
+      ]);
+
+    // The old meter, if it is in our inventory, is no longer available
+    Meter::where('serial_number', $changeMeterRequest->old_meter_no)->first()?->update(['status' => 2]);
+
+    ChangeMeterRequestPostingHistory::create([
+      'sco_no' => $changeMeterRequest->control_no,
+      'old_meter_no' => $changeMeterRequest->old_meter_no,
+      'new_meter_no' => $changeMeterRequest->new_meter_no,
+      'process_date' => date('Y-m-d', strtotime($changeMeterRequest->created_at)),
+      'date_installed' => date('Y-m-d H:i:s', strtotime($request->date_acted)),
+      'action_status' => $changeMeterRequest->status,
+      'area' => $changeMeterRequest->area?->name,
+      'feeder' => $changeMeterRequest->feeder?->feeder_name,
+      'leyeco_seal_no' => $request->seal_no,
+      'serial_no' => null,
+      'erc_seal_no' => $request->erc_seal,
+      'posted_by' => Auth::id(),
+      'created_at' => Carbon::now(),
+      'account_no' => $changeMeterRequest->account_number,
+    ]);
   }
 
   public function cmDispatched(Request $request)
   {
-    DB::beginTransaction();
-    try {
-      // Find the existing record
-      $change_meter_request = ChangeMeterRequest::findOrFail($request->cm_id);
+    $this->validate($request, [
+      'cm_id' => ['required', 'integer', 'exists:change_meter_requests,id'],
+      'crew_dispatched' => ['required', 'integer', $this->activeCrewRule()],
+    ], [
+      'crew_dispatched.exists' => 'The selected crew does not exist or is inactive.',
+    ]);
 
-      $change_meter_request->update([
-        'status' => 3,
-        'crew' => $request->crew_dispatched,
-        'dispatched_date' => Carbon::now(),
-      ]);
-      DB::commit();
+    $changeMeterRequest = ChangeMeterRequest::findOrFail($request->cm_id);
 
-      if ($change_meter_request->contact_no) {
-        app(M360SmsService::class)->sendTemplate(
-          to: [$change_meter_request->contact_no],
-          template: SmsTemplate::FieldPersonnelDispatched,
-          data: [
-            'CONTROL_NO' => $change_meter_request->control_no,
-            'ACCOUNT_NO' => $change_meter_request->account_number,
-            'ACCOUNT_NAME' => $change_meter_request->full_name,
-            'ADDRESS' => $change_meter_request->address,
-            'DISPATCH_DATE' => $change_meter_request->dispatched_date->format('F j, Y'),
-            'CM_CREW' => $change_meter_request->crew_full_name,
-            'REQUEST_DATE' => $change_meter_request->created_at->format('F j, Y'),
-          ],
-          renderer: app(SmsTemplateRenderer::class),
-        );
-      }
-      return back()->withSuccess('Successfully Dispatched!');
-    } catch (\Exception $e) {
-      //throw $th;
-      dd($e);
+    if (! $changeMeterRequest->isPending()) {
+      return back()->withError('Only pending requests can be dispatched.');
     }
+
+    $changeMeterRequest->update([
+      'status' => ChangeMeterRequest::STATUS_DISPATCHED,
+      'crew' => $request->crew_dispatched,
+      'dispatched_date' => Carbon::now(),
+    ]);
+
+    $this->notifier->dispatched($changeMeterRequest);
+
+    return back()->withSuccess('Successfully Dispatched!');
+  }
+
+  private function activeCrewRule(): \Illuminate\Validation\Rules\Exists
+  {
+    return Rule::exists('change_meter_contractors', 'id')->where('status', 1)->whereNull('deleted_at');
   }
 
   public function cmAssignMeter(Request $request)
   {
-    DB::beginTransaction();
+    $this->validate($request, [
+      'cm_id' => ['required', 'integer', 'exists:change_meter_requests,id'],
+      'new_meter_serial_no' => ['required', 'integer', 'exists:meters,id'],
+    ]);
+
+    $changeMeterRequest = ChangeMeterRequest::findOrFail($request->cm_id);
+    $meter = Meter::findOrFail($request->new_meter_serial_no);
+
     try {
-      $change_meter_request = ChangeMeterRequest::findOrFail($request->cm_id);
-      $meter = Meter::findOrFail($request->new_meter_serial_no);
-      // dd($change_meter_request);
-      $updated = $change_meter_request->update([
-        'new_meter_no' => $meter->serial_number,
-      ]);
+      DB::transaction(function () use ($changeMeterRequest, $meter) {
+        $changeMeterRequest->update(['new_meter_no' => $meter->serial_number]);
 
-      if (!$updated) {
-        throw new \Exception('Failed to update change meter request.');
-      }
+        $updatedSerialCount = KwhMeterRequestSerialNumber::where('meter_id', $meter->id)
+          ->where('kwh_meter_request_id', $changeMeterRequest->kwh_meter_request_id)
+          ->update([
+            'change_meter_request_id' => $changeMeterRequest->id,
+            'status' => 0,
+            'action_status' => null,
+          ]);
 
-      $affectedRows = KwhMeterRequestSerialNumber::where('meter_id', $meter->id)
-        ->where('kwh_meter_request_id', $change_meter_request->kwh_meter_request_id)
-        ->update([
-          'change_meter_request_id' => $change_meter_request->id,
-          'status' => 0,
-          'action_status' => null,
+        if ($updatedSerialCount === 0) {
+          throw new \RuntimeException('No matching kWh meter serial number record found to update.');
+        }
+
+        $meter->update([
+          'control_type' => 'Change Meter',
+          'control_no' => $changeMeterRequest->control_no,
+          'account_number' => $changeMeterRequest->account_number,
         ]);
+      });
+    } catch (Throwable $exception) {
+      Log::error('Assigning a meter to a change meter request failed', ['change_meter_request_id' => $changeMeterRequest->id, 'error' => $exception->getMessage()]);
 
-      if ($affectedRows === 0) {
-        throw new \Exception('No matching kWh meter serial number record found to update.');
-      }
-
-      $meterUpdated = $meter->update([
-        'control_type' => 'Change Meter',
-        'control_no' => $change_meter_request->control_no,
-        'account_number' => $change_meter_request->account_number,
-      ]);
-
-      if (!$meterUpdated) {
-        throw new \Exception('Failed to update meter.');
-      }
-
-      DB::commit();
-      return back()->withSuccess('Successfully Assigned Meter!');
-    } catch (\Exception $e) {
-      DB::rollBack();
-      // Log::error('cmAssignMeter failed: ' . $e->getMessage(), ['exception' => $e]);
-      return back()->withErrors('Something went wrong. Please try again.' . $e->getMessage());
+      return back()->withError('The meter could not be assigned. It must belong to this request\'s kWh meter request. Please try again.');
     }
+
+    return back()->withSuccess('Successfully Assigned Meter!');
   }
 
   public function cmTransferOfDispatching(Request $request)
   {
-    $result = $this->changeMeterService->transferChangeMeterRequest($request->cm_id, $request->crew_dispatched_to);
+    $this->validate($request, [
+      'cm_id' => ['required', 'integer', 'exists:change_meter_requests,id'],
+      'crew_dispatched_to' => ['required', 'integer', $this->activeCrewRule()],
+    ], [
+      'crew_dispatched_to.exists' => 'The selected crew does not exist or is inactive.',
+    ]);
 
-    if ($result['success']) {
-      return back()->withSuccess($result['message']);
-    } else {
-      return back()->withError($result['message']);
+    $changeMeterRequest = ChangeMeterRequest::findOrFail($request->cm_id);
+
+    if (! $changeMeterRequest->isDispatched()) {
+      return back()->withError('Only dispatched requests can be transferred.');
     }
+
+    $result = $this->changeMeterService->transferChangeMeterRequest($changeMeterRequest->id, $request->crew_dispatched_to);
+
+    if (! $result['success']) {
+      Log::error('Transferring a change meter request failed', ['change_meter_request_id' => $changeMeterRequest->id, 'error' => $result['message']]);
+
+      return back()->withError('The transfer failed. Please try again.');
+    }
+
+    return back()->withSuccess($result['message']);
   }
 
   public function search(Request $request)
@@ -1428,7 +1283,7 @@ class ChangeMeterRequestController extends Controller
       });
   }
 
-  public function resetStatus(Request $request)
+  public function resetStatus(Request $request, string $id)
   {
     $this->validate($request, [
       'reason' => [
@@ -1442,78 +1297,60 @@ class ChangeMeterRequestController extends Controller
       ],
     ]);
 
-    $changeMeterRequest = ChangeMeterRequest::findOrFail($request->id);
-    $meter = Meter::where('serial_number', $changeMeterRequest->new_meter_no)->first();
-    $kwhMeterRequestSerial = KwhMeterRequestSerialNumber::where('kwh_meter_request_id', $changeMeterRequest->kwh_meter_request_id)->where('meter_id', $meter->id)->where('change_meter_request_id', $changeMeterRequest->id)->first();
-    $consumersData = ConsumersTable::where('Accnt No', $changeMeterRequest->account_number)->first();
-    $postedMeterHistory = DB::table('posted_meters_history')->where('new_meter_no', $changeMeterRequest->new_meter_no)->where('account_no', $changeMeterRequest->account_number);
+    $changeMeterRequest = ChangeMeterRequest::findOrFail($id);
 
-    // dd($consumersData->Remarks);
-    $existingRemarks = $consumersData->Remarks ?? '';
-
-    // Remove leading and trailing spaces
-    $existingRemarks = trim($existingRemarks);
-
-    $completeRemarks = '| OM: ' . $consumersData->{"Serial No"} . ' DI: ' . date('m/d/y', strtotime($request->date_acted));
-
-    $newRemarks = substr($existingRemarks . $completeRemarks, 0);
-
-    DB::beginTransaction();
-    try {
-      // change the change meter request status and add a reason
-      $changeMeterRequest->update([
-        'status' => 1, // Reset status to 'ACTED - NOT COMPLETED'
-        'reset_status_reason' => $request->reason,
-      ]);
-
-      if (!$changeMeterRequest) {
-        throw new \Exception('Failed to update change meter request.');
-      }
-
-      // update the kwh meter request serial acted not completed to assign the meter to new change meter request
-      $kwhMeterRequestSerial->update([
-        'status' => 0, // Reset status to 'ACTED - NOT COMPLETED'
-        'action_status' => false, // Reset action status to 'not acted'
-      ]);
-
-      if (!$kwhMeterRequestSerial) {
-        throw new \Exception('Failed to update kwh meter request serial.');
-      }
-
-      // update meter to back to kwh meter request
-      $meter->update([
-        'control_type' => 'kWh Meter Request',
-        'account_number' => null,
-        'control_no' => $meter->currentKwhMeterRequest?->control_no,
-      ]);
-
-      if (!$meter) {
-        throw new \Exception('Failed to update meter.');
-      }
-
-      // update Consumers Table serial back to the old meter number
-      $consumersData->update([
-        'Serial No' => $changeMeterRequest->old_meter_no,
-        'Remarks' => $newRemarks,
-      ]);
-
-      if (!$consumersData) {
-        throw new \Exception('Failed to update consumers data.');
-      }
-
-      $postedMeterHistory->delete();
-
-      if (!$postedMeterHistory) {
-        throw new \Exception('Failed to delete posted meter history.');
-      }
-
-      DB::commit();
-      return redirect()->back()->with('success', 'Change meter request status has been reset.');
-    } catch (\Exception $e) {
-      DB::rollBack();
-      return redirect()
-        ->back()
-        ->with('error', 'Failed to reset status: ' . $e->getMessage());
+    if (! $changeMeterRequest->canResetStatus()) {
+      return back()->withError('Only ACTED - COMPLETED requests can be reset.');
     }
+
+    try {
+      $this->multiConnectionTransaction->run([null, 'sqlSrvBilling'], function () use ($request, $changeMeterRequest) {
+        $changeMeterRequest->update([
+          'status' => ChangeMeterRequest::STATUS_ACTED_NOT_COMPLETED,
+          'reset_status_reason' => $request->reason,
+        ]);
+
+        $meter = Meter::where('serial_number', $changeMeterRequest->new_meter_no)->first();
+
+        if ($meter) {
+          // Free the kWh meter request serial so the meter can go to another change meter request
+          KwhMeterRequestSerialNumber::where('kwh_meter_request_id', $changeMeterRequest->kwh_meter_request_id)
+            ->where('meter_id', $meter->id)
+            ->where('change_meter_request_id', $changeMeterRequest->id)
+            ->update(['status' => 0, 'action_status' => false]);
+
+          // Give the meter back to its kWh meter request
+          $meter->update([
+            'control_type' => 'kWh Meter Request',
+            'account_number' => null,
+            'control_no' => $meter->currentKwhMeterRequest?->control_no,
+          ]);
+        }
+
+        // Put the old meter back on the consumer's Billing record
+        $billingConsumers = DB::connection('sqlSrvBilling')->table('Consumers Table')->where('Accnt No', $changeMeterRequest->account_number);
+        $billingConsumer = (clone $billingConsumers)->first(['Serial No', 'Remarks']);
+
+        if ($billingConsumer) {
+          $resetRemarks = '| OM: ' . $billingConsumer->{'Serial No'} . ' DI: ' . now()->format('m/d/y');
+
+          (clone $billingConsumers)->update([
+            'Serial No' => $changeMeterRequest->old_meter_no,
+            'Remarks' => trim($billingConsumer->Remarks ?? '') . $resetRemarks,
+          ]);
+        }
+
+        DB::table('posted_meters_history')
+          ->where('new_meter_no', $changeMeterRequest->new_meter_no)
+          ->where('account_no', $changeMeterRequest->account_number)
+          ->delete();
+      });
+    } catch (Throwable $exception) {
+      Log::error('Resetting a change meter request status failed', ['change_meter_request_id' => $changeMeterRequest->id, 'error' => $exception->getMessage()]);
+
+      return back()->withError('The status could not be reset. Nothing was changed. Please try again.');
+    }
+
+    return back()->withSuccess('Change meter request status has been reset.');
   }
 }

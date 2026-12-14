@@ -135,8 +135,12 @@
                   <li><a class="dropdown-item" href="{{route('printChangeMeterRequest',$cm_request->id)}}" target="_blank"><i class="fa fa-print"></i> Print</a></li>
 
                     @if($cm_request->status == 3)
+                      @can('change-meter-request-dispatch')
                       <li><a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#transferRequestModal" data-sco="{{$cm_request->control_no}}" data-id="{{$cm_request->id}}" data-crew-id="{{$cm_request->crew}}"><i class="fa fa-shuffle"></i>&nbsp; Transfer Request</a></li>
+                      @endcan
+                      @can('change-meter-request-post')
                       <li><a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#meterPostingModal" data-assign-meter="{{ $cm_request->assignedMeter }}" data-name="{{$cm_request->last_name.', '.$cm_request->first_name}}" data-sco="{{$cm_request->control_no}}" data-id="{{$cm_request->id}}" data-process-date="{{ date('F d, Y', strtotime($cm_request->created_at)) }}"><i class="fa fa-clipboard-check"></i>&nbsp; Meter Posting</a></li>
+                      @endcan
                     @endif
 
                     @can('change-meter-request-dispatch')
@@ -166,7 +170,13 @@
 
                   @can('change-meter-request-delete')
                     @if($cm_request->status == null)
-                      <li><a class="dropdown-item delete-cm" href="{{route('deleteCM',$cm_request->id)}}"><i class="fa fa-trash"></i> Delete</a></li>
+                      <li>
+                        <form method="POST" action="{{ route('deleteCM', $cm_request->id) }}" data-delete-confirmation="Change Meter Request" data-record-name="{{ $cm_request->control_no }}">
+                          @csrf
+                          @method('DELETE')
+                          <button type="submit" class="dropdown-item"><i class="fa fa-trash"></i> Delete</button>
+                        </form>
+                      </li>
                     @endif
                   @endcan
                 </ul>
@@ -212,28 +222,7 @@
 @endsection
 @section('script')
 <script>
-  document.addEventListener('DOMContentLoaded', function() {
-    document.querySelectorAll('.delete-cm').forEach(function(el) {
-      el.addEventListener('click', function(e) {
-        e.preventDefault();
-        const href = this.getAttribute('href');
-        Swal.fire({
-          title: 'Are you sure?',
-          text: "This action cannot be undone.",
-          icon: 'warning',
-          showCancelButton: true,
-          confirmButtonColor: '#d33',
-          cancelButtonColor: '#3085d6',
-          confirmButtonText: 'Yes, delete it!'
-        }).then((result) => {
-          if (result.isConfirmed) {
-            window.location.href = href;
-          }
-        });
-      });
-    });
-  });
-  
+
   var meterPostingModal = document.getElementById('meterPostingModal');
   var dispatchingModal = document.getElementById('dispatchingModal');
   var transferRequestModal = document.getElementById('transferRequestModal');
@@ -478,8 +467,7 @@
             input.disabled = true;
             input.value = '';
         });
-        date_acted.removeAttribute('required');
-        time.removeAttribute('required');
+
 
         $('#meter_no').removeClass('is-valid');
         $('#meter_no').removeClass('is-invalid');
