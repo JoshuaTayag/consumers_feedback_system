@@ -109,7 +109,7 @@ Route::group(['middleware' => 'auth'], function () {
   Route::resource('teller', App\Http\Controllers\PowerBill\TellerController::class);
 
   // roles and permissions
-  Route::resource('service-connect-order', App\Http\Controllers\ServiceConnectOrderController::class);
+  Route::resource('service-connect-order', App\Http\Controllers\ServiceConnectOrder\ServiceConnectOrderController::class)->only('index');
   Route::get('change-meter-request-index', [App\Http\Controllers\ChangeMeterRequestController::class, 'index'])->name('indexCM');
   Route::get('change-meter-request-create', [App\Http\Controllers\ChangeMeterRequestController::class, 'create'])->name('createCM');
   Route::post('change-meter-request-store', [App\Http\Controllers\ChangeMeterRequestController::class, 'store'])->name('storeCM');
@@ -122,7 +122,6 @@ Route::group(['middleware' => 'auth'], function () {
   Route::post('change-meter-request-transfer-dispatching', [App\Http\Controllers\ChangeMeterRequestController::class, 'cmTransferOfDispatching'])->name('cmTransferOfDispatching');
   Route::post('validate-meter-no', [App\Http\Controllers\ChangeMeterRequestController::class, 'validateMeterPosting'])->name('validateMeterPosting');
   Route::get('pdf-sco-cm/{id}', [App\Http\Controllers\ChangeMeterRequestController::class, 'printChangeMeterRequest'])->name('printChangeMeterRequest');
-  // Route::get('fetch-applications', [App\Http\Controllers\ServiceConnectOrderController::class, 'fetchServiceConnectApplications'])->name('fetchServiceConnectApplications');
   Route::get('change-meter-request/search', [App\Http\Controllers\ChangeMeterRequestController::class, 'search'])->name('cm.search');
   Route::get('change-meter-request/{id}', [App\Http\Controllers\ChangeMeterRequestController::class, 'destroy'])->name('deleteCM');
   Route::get('change-meter-request-view/{id}', [App\Http\Controllers\ChangeMeterRequestController::class, 'view'])->name('viewCM');
