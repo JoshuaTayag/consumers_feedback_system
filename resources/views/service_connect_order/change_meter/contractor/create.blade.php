@@ -5,11 +5,11 @@
 
   <div class="container">
     <div class="row justify-content-center">
-      <div class="col-lg-12">
+      <div class="col-12 col-lg-12">
         <div class="card">
           <div class="card-header">
             <div class="row align-items-center">
-              <div class="col-lg-6">
+              <div class="col-12 col-lg-6">
                 <span class="mb-0 align-middle fs-3">Create New Record</span>
               </div>
             </div>
@@ -53,8 +53,8 @@
                     <strong>Lead Contractor</strong>
                     <select name="team_leader_id" id="team_leader_id" class="form-control">
                       <option value="">Select Account</option>
-                      @foreach ($lead_contractors as $contractor)
-                        <option value="{{ $contractor->id }}">{{ $contractor->contractor_team_leader_full_name }}</option>
+                      @foreach ($leadContractors as $leadContractor)
+                        <option value="{{ $leadContractor->id }}" @selected(old('team_leader_id') == $leadContractor->id)>{{ $leadContractor->contractor_team_leader_full_name }}</option>
                       @endforeach
                     </select>
                   </div>
@@ -82,7 +82,7 @@
                     </select>
                   </div>
                 </div>
-                <div class="col-xs-12 col-sm-12 col-md-12 text-end">
+                <div class="col-12 text-end">
                   <a class="btn btn-warning" href="{{ route('change-meter-contractor.index') }}"><i
                       class="fa fa-times"></i> Cancel </a>
                   <button type="submit" class="btn btn-success"><i class="fa fa-check"></i> Submit</button>

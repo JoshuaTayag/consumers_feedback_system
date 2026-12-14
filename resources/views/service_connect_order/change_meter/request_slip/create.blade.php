@@ -22,7 +22,7 @@
       </div>
 
       <div class="row g-3">
-        <div class="col-lg-12">
+        <div class="col-12 col-lg-12">
 
           <!-- Account Lookup -->
           <div class="card ui-card mb-3">
@@ -31,25 +31,25 @@
             </div>
             <div class="card-body">
               <div class="row g-3">
-                <div class="col-lg-3">
+                <div class="col-12 col-lg-3">
                   <label for="account_number" class="form-label ui-label">Account Number <span
                       class="text-danger">*</span></label>
                   <select class="form-control" id="account_number" name="account_number" style="width: 100%"
                     required></select>
                   <div id="account_number_error" class="invalid-feedback d-block" style="display:none !important;"></div>
                 </div>
-                <div class="col-lg-3">
+                <div class="col-12 col-lg-3">
                   <label for="last_name" class="form-label ui-label">Last Name <span class="text-danger">*</span></label>
                   <input type="text" id="last_name" name="last_name" class="form-control" required
                     value="{{ old('last_name') }}">
                 </div>
-                <div class="col-lg-3">
+                <div class="col-12 col-lg-3">
                   <label for="first_name" class="form-label ui-label">First Name <span
                       class="text-danger">*</span></label>
                   <input type="text" id="first_name" name="first_name" class="form-control" required
                     value="{{ old('first_name') }}">
                 </div>
-                <div class="col-lg-3">
+                <div class="col-12 col-lg-3">
                   <label for="contact_no" class="form-label ui-label">Contact No.</label>
                   <input type="text" id="contact_no" name="contact_no" class="form-control"
                     value="{{ old('contact_no') }}">
@@ -65,7 +65,7 @@
             </div>
             <div class="card-body">
               <div class="row g-3">
-                <div class="col-lg-2">
+                <div class="col-12 col-lg-2">
                   <label for="municipality_id" class="form-label ui-label">Municipality <span
                       class="text-danger">*</span></label>
                   <select id="municipality_id" class="form-control" name="municipality_id" required>
@@ -77,15 +77,15 @@
                     @endforeach
                   </select>
                 </div>
-                <div class="col-lg-2">
+                <div class="col-12 col-lg-2">
                   <label for="barangay_id" class="form-label ui-label">Barangay <span class="text-danger">*</span></label>
                   <select id="barangay_id" class="form-control" name="barangay_id" required></select>
                 </div>
-                <div class="col-lg-2">
+                <div class="col-12 col-lg-2">
                   <label for="sitio" class="form-label ui-label">Sitio <span class="text-danger">*</span></label>
                   <input type="text" id="sitio" name="sitio" class="form-control" value="{{ old('sitio') }}" required>
                 </div>
-                <div class="col-lg-6">
+                <div class="col-12 col-lg-6">
                   <label for="landmark" class="form-label ui-label">Landmark <span class="text-danger">*</span></label>
                   <input type="text" class="form-control" name="landmark" id="landmark" required
                     value="{{ old('landmark') }}">
@@ -95,25 +95,25 @@
           </div>
 
           <div class="row">
-            <div class="col-lg-12">
+            <div class="col-12 col-lg-12">
               <div class="card ui-card mb-3 h-100">
                 <div class="card-header ui-card-header">
                   <i class="fas fa-note-sticky me-2"></i>Other Details
                 </div>
                 <div class="card-body">
                   <div class="row">
-                    <div class="col-lg-2">
+                    <div class="col-12 col-lg-2">
                       <label for="meter_no" class="form-label ui-label">Meter No. <span
                           class="text-danger">*</span></label>
                       <input type="text" id="meter_no" name="meter_no" class="form-control" required
                         value="{{ old('meter_no') }}" readonly>
                     </div>
-                    <div class="col-lg-2">
+                    <div class="col-12 col-lg-2">
                       <label for="reading" class="form-label ui-label">Reading</label>
                       <input type="text" id="reading" name="reading" class="form-control"
                         value="{{ old('reading') }}">
                     </div>
-                    <div class="col-lg-3">
+                    <div class="col-12 col-lg-3">
                       <label for="requested_by" class="form-label ui-label">Requested By <span class="text-danger">*</span></label>
                       <select id="requested_by" class="form-control" name="requested_by" required>
                         <option value="">Select Employee</option>
@@ -124,7 +124,7 @@
                         @endforeach
                       </select>
                     </div>
-                    <div class="col-lg-3">
+                    <div class="col-12 col-lg-3">
                       <label for="damage_cause" class="form-label ui-label">Damage Cause <span class="text-danger">*</span></label>
                       <select id="damage_cause" class="form-control" name="damage_cause" required>
                         <option value="">Select Damage Cause</option>

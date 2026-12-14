@@ -177,16 +177,18 @@
             </div>
             <div class="card-body">
               <label for="rejection_reason" class="form-label">Why are you rejecting this request? <small class="text-muted">(required only when rejecting)</small></label>
-              <textarea id="rejection_reason" name="rejection_reason" class="form-control" rows="3"></textarea>
+              <textarea id="rejection_reason" name="rejection_reason" class="form-control" rows="3" maxlength="255"></textarea>
             </div>
           </div>
         </div>
 
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+@can('change-meter-request-slip-edit')
           <button type="button" id="rejectButton" class="btn btn-warning">
             <i class="fas fa-times me-1"></i>Reject Request
           </button>
+@endcan
           <button type="button" id="acceptButton" class="btn btn-success">
             <i class="fas fa-check me-1"></i>Accept
           </button>

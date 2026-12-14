@@ -77,7 +77,6 @@ Route::get('fetch-kwh-meter-damage-cause-types', [App\Http\Controllers\API\Chang
 Route::post('fetch-municipalities', [App\Http\Controllers\AddressController::class, 'fetchMunicipalities']);
 Route::post('fetch-barangays', [App\Http\Controllers\AddressController::class, 'fetchBarangays'])->name('fetchBarangays');
 
-// Data endpoints for the Change Meter Request Slip page - return JSON
+// Area/feeder lists used by the Change Meter Request Slip page - return JSON
 Route::get('/areas', [AreaController::class, 'fetchAreas']);
 Route::get('/feeders', [FeederController::class, 'fetchFeeders']);
-Route::get('/slips/{id}', [App\Http\Controllers\ChangeMeterRequestSlipController::class, 'fetchSlip']);
