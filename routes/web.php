@@ -137,8 +137,8 @@ Route::group(['middleware' => 'auth'], function () {
   Route::get('meter-seal-details', [App\Http\Controllers\ChangeMeterRequestController::class, 'getMeterSealDetails'])->name('meterSealDetails');
 
   Route::resource('change-meter-request', App\Http\Controllers\ChangeMeterRequestController::class);
-  Route::resource('change-meter-contractor', App\Http\Controllers\ChangeMeterRequestContractorController::class);
-  Route::resource('change-meter-lead-contractor', App\Http\Controllers\ChangeMeterLeadContractorController::class);
+  Route::resource('change-meter-contractor', App\Http\Controllers\ChangeMeter\ChangeMeterContractorController::class)->except('show');
+  Route::resource('change-meter-lead-contractor', App\Http\Controllers\ChangeMeter\ChangeMeterLeadContractorController::class)->except('show');
 
   // lifeline
   Route::resource('lifeline', App\Http\Controllers\LifelineController::class);
@@ -269,13 +269,13 @@ Route::group(['middleware' => 'auth'], function () {
   Route::resource('kwh-meter-damage-cause-types', KwhMeterDamageCauseTypeController::class)->except('show');
   Route::resource('areas', AreaController::class)->except('show');
   Route::resource('feeders', FeederController::class)->except('show');
-  Route::get('change-meter-request-slip/check-account', [App\Http\Controllers\ChangeMeterRequestSlipController::class, 'checkAccount'])->name('change-meter-request-slip.check-account');
-  Route::get('change-meter-request-slip/search', [App\Http\Controllers\ChangeMeterRequestSlipController::class, 'search'])->name('change-meter-request-slip.search');
-  Route::resource('change-meter-request-slip', App\Http\Controllers\ChangeMeterRequestSlipController::class);
-  Route::post('accept-change-meter-request-slip', [App\Http\Controllers\ChangeMeterRequestSlipController::class, 'acceptChangeMeterRequestSlip'])->name('change-meter-request-slip.accept');
-  Route::post('reject-change-meter-request-slip', [App\Http\Controllers\ChangeMeterRequestSlipController::class, 'rejectChangeMeterRequestSlip'])->name('change-meter-request-slip.reject');
-  Route::get('change-meter-request-slip-report/pdf', [App\Http\Controllers\ChangeMeterRequestSlipController::class, 'generateChangeMeterRequestSlipReport'])->name('generateChangeMeterRequestSlipReport');
-  Route::get('change-meter-request-slip-report', [App\Http\Controllers\ChangeMeterRequestSlipController::class, 'viewReport'])->name('change-meter-request-slip.viewReport');
+  Route::get('change-meter-request-slip/check-account', [App\Http\Controllers\ChangeMeter\ChangeMeterRequestSlipController::class, 'checkAccount'])->name('change-meter-request-slip.check-account');
+  Route::get('change-meter-request-slip/search', [App\Http\Controllers\ChangeMeter\ChangeMeterRequestSlipController::class, 'index'])->name('change-meter-request-slip.search');
+  Route::get('change-meter-request-slip/{change_meter_request_slip}/details', [App\Http\Controllers\ChangeMeter\ChangeMeterRequestSlipController::class, 'details'])->name('change-meter-request-slip.details');
+  Route::resource('change-meter-request-slip', App\Http\Controllers\ChangeMeter\ChangeMeterRequestSlipController::class)->except('show');
+  Route::post('reject-change-meter-request-slip', [App\Http\Controllers\ChangeMeter\ChangeMeterRequestSlipController::class, 'reject'])->name('change-meter-request-slip.reject');
+  Route::get('change-meter-request-slip-report/pdf', [App\Http\Controllers\ChangeMeter\ChangeMeterRequestSlipReportController::class, 'pdf'])->name('generateChangeMeterRequestSlipReport');
+  Route::get('change-meter-request-slip-report', [App\Http\Controllers\ChangeMeter\ChangeMeterRequestSlipReportController::class, 'filters'])->name('change-meter-request-slip.viewReport');
 });
 
 Route::get('online-pre-membership', [App\Http\Controllers\MembershipController::class, 'onlineSeminarQuestionare'])

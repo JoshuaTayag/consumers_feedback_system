@@ -84,7 +84,7 @@
           e.preventDefault();
         });
 
-        document.getElementById('rejectButton').addEventListener('click', function() {
+        document.getElementById('rejectButton')?.addEventListener('click', function() {
           if (!document.getElementById('rejection_reason').value.trim()) {
             Swal.fire('Error', 'Please enter a rejection reason', 'error');
             return;
@@ -142,33 +142,6 @@
           slipActionForm.submit();
         });
 
-        // ==================== DELETE SLIP HANDLER ====================
-        document.querySelectorAll('.delete-cm-slip').forEach(function(el) {
-          el.addEventListener('click', function(e) {
-            e.preventDefault();
-            const href = this.getAttribute('href');
-            Swal.fire({
-              title: 'Are you sure?',
-              text: "This action cannot be undone.",
-              icon: 'warning',
-              showCancelButton: true,
-              confirmButtonColor: '#d33',
-              cancelButtonColor: '#3085d6',
-              confirmButtonText: 'Yes, delete it!'
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    const form = document.createElement('form');
-                    form.method = 'POST';
-                    form.action = href;
-                    form.innerHTML = '<input type="hidden" name="_token" value="{{ csrf_token() }}">' +
-                                    '<input type="hidden" name="_method" value="DELETE">';
-                    document.body.appendChild(form);
-                    form.submit();
-                }
-            });
-          });
-        });
-
         // ==================== VIEW SLIP HANDLER ====================
         const viewFormatters = {
           date: value => new Date(value).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }),
@@ -208,7 +181,7 @@
             document.getElementById('view_cm_details').classList.add('d-none');
             document.getElementById('view_cm_empty').classList.remove('d-none');
 
-            fetch(`/api/slips/${slipId}`)
+            fetch(`{{ url('change-meter-request-slip') }}/${slipId}/details`, { headers: { Accept: 'application/json' } })
               .then(response => {
                 if (!response.ok) throw new Error('HTTP ' + response.status);
                 return response.json();

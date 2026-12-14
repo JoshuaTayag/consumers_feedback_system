@@ -11,11 +11,11 @@
               <div class="cmd-stat-icon"><i class="fas fa-hourglass-half"></i></div>
               <div class="flex-grow-1 text-center">
                   <div class="cmd-stat-label">Pending Slips</div>
-                  <div class="cmd-stat-value">{{ $slip_status_count['total']['pending'] ?? 0 }}</div>
+                  <div class="cmd-stat-value">{{ $slipStatusCounts['total']['pending'] ?? 0 }}</div>
                   <div class="cmd-stat-breakdown justify-content-between">
-                      <span>Today<strong>{{ $slip_status_count['today']['pending'] ?? 0 }}</strong></span>
-                      <span>Yesterday<strong>{{ $slip_status_count['yesterday']['pending'] ?? 0 }}</strong></span>
-                      <span>Older<strong>{{ $slip_status_count['old_transactions']['pending'] ?? 0 }}</strong></span>
+                      <span>Today<strong>{{ $slipStatusCounts['today']['pending'] ?? 0 }}</strong></span>
+                      <span>Yesterday<strong>{{ $slipStatusCounts['yesterday']['pending'] ?? 0 }}</strong></span>
+                      <span>Older<strong>{{ $slipStatusCounts['old_transactions']['pending'] ?? 0 }}</strong></span>
                   </div>
               </div>
           </div>
@@ -27,11 +27,11 @@
               <div class="cmd-stat-icon"><i class="fas fa-check-circle"></i></div>
               <div class="flex-grow-1 text-center">
                   <div class="cmd-stat-label">Accepted Slips</div>
-                  <div class="cmd-stat-value">{{ $slip_status_count['total']['accepted'] ?? 0 }}</div>
+                  <div class="cmd-stat-value">{{ $slipStatusCounts['total']['accepted'] ?? 0 }}</div>
                   <div class="cmd-stat-breakdown justify-content-between">
-                      <span>Today<strong>{{ $slip_status_count['today']['accepted'] ?? 0 }}</strong></span>
-                      <span>Yesterday<strong>{{ $slip_status_count['yesterday']['accepted'] ?? 0 }}</strong></span>
-                      <span>Older<strong>{{ $slip_status_count['old_transactions']['accepted'] ?? 0 }}</strong></span>
+                      <span>Today<strong>{{ $slipStatusCounts['today']['accepted'] ?? 0 }}</strong></span>
+                      <span>Yesterday<strong>{{ $slipStatusCounts['yesterday']['accepted'] ?? 0 }}</strong></span>
+                      <span>Older<strong>{{ $slipStatusCounts['old_transactions']['accepted'] ?? 0 }}</strong></span>
                   </div>
               </div>
           </div>
@@ -43,11 +43,11 @@
               <div class="cmd-stat-icon"><i class="fas fa-times-circle"></i></div>
               <div class="flex-grow-1 text-center">
                   <div class="cmd-stat-label">Rejected Slips</div>
-                  <div class="cmd-stat-value">{{ $slip_status_count['total']['rejected'] ?? 0 }}</div>
+                  <div class="cmd-stat-value">{{ $slipStatusCounts['total']['rejected'] ?? 0 }}</div>
                   <div class="cmd-stat-breakdown justify-content-between">
-                      <span>Today<strong>{{ $slip_status_count['today']['rejected'] ?? 0 }}</strong></span>
-                      <span>Yesterday<strong>{{ $slip_status_count['yesterday']['rejected'] ?? 0 }}</strong></span>
-                      <span>Older<strong>{{ $slip_status_count['old_transactions']['rejected'] ?? 0 }}</strong></span>
+                      <span>Today<strong>{{ $slipStatusCounts['today']['rejected'] ?? 0 }}</strong></span>
+                      <span>Yesterday<strong>{{ $slipStatusCounts['yesterday']['rejected'] ?? 0 }}</strong></span>
+                      <span>Older<strong>{{ $slipStatusCounts['old_transactions']['rejected'] ?? 0 }}</strong></span>
                   </div>
               </div>
           </div>
@@ -59,11 +59,11 @@
               <div class="cmd-stat-icon"><i class="fas fa-list"></i></div>
               <div class="flex-grow-1 text-center">
                   <div class="cmd-stat-label">Total Slips</div>
-                  <div class="cmd-stat-value">{{ ($slip_status_count['total']['pending'] ?? 0) + ($slip_status_count['total']['accepted'] ?? 0) + ($slip_status_count['total']['rejected'] ?? 0) }}</div>
+                  <div class="cmd-stat-value">{{ ($slipStatusCounts['total']['pending'] ?? 0) + ($slipStatusCounts['total']['accepted'] ?? 0) + ($slipStatusCounts['total']['rejected'] ?? 0) }}</div>
                   <div class="cmd-stat-breakdown justify-content-between">
-                      <span>Today<strong>{{ ($slip_status_count['today']['pending'] ?? 0) + ($slip_status_count['today']['accepted'] ?? 0) + ($slip_status_count['today']['rejected'] ?? 0) }}</strong></span>
-                      <span>Yesterday<strong>{{ ($slip_status_count['yesterday']['pending'] ?? 0) + ($slip_status_count['yesterday']['accepted'] ?? 0) + ($slip_status_count['yesterday']['rejected'] ?? 0) }}</strong></span>
-                      <span>Older<strong>{{ ($slip_status_count['old_transactions']['pending'] ?? 0) + ($slip_status_count['old_transactions']['accepted'] ?? 0) + ($slip_status_count['old_transactions']['rejected'] ?? 0) }}</strong></span>
+                      <span>Today<strong>{{ ($slipStatusCounts['today']['pending'] ?? 0) + ($slipStatusCounts['today']['accepted'] ?? 0) + ($slipStatusCounts['today']['rejected'] ?? 0) }}</strong></span>
+                      <span>Yesterday<strong>{{ ($slipStatusCounts['yesterday']['pending'] ?? 0) + ($slipStatusCounts['yesterday']['accepted'] ?? 0) + ($slipStatusCounts['yesterday']['rejected'] ?? 0) }}</strong></span>
+                      <span>Older<strong>{{ ($slipStatusCounts['old_transactions']['pending'] ?? 0) + ($slipStatusCounts['old_transactions']['accepted'] ?? 0) + ($slipStatusCounts['old_transactions']['rejected'] ?? 0) }}</strong></span>
                   </div>
               </div>
           </div>
@@ -136,26 +136,26 @@
                   </tr>
                 </thead>
                 <tbody id="show_data">
-                  @forelse ($change_meter_request_slips as $request_slip)
+                  @forelse ($changeMeterRequestSlips as $requestSlip)
                     <tr>
-                      <td>{{ $request_slip->control_no }}</td>
-                      <td>{{ $request_slip->complete_name }}</td>
-                      <td>{{ $request_slip->address }}</td>
-                      <td>{{ $request_slip->contact_no }}</td>
-                      <td>{{ $request_slip->account_number }}</td>
-                      <td>{{ $request_slip->meter_no }}</td>
-                      <td>{{ $request_slip->reason_for_change_meter }}</td>
+                      <td>{{ $requestSlip->control_no }}</td>
+                      <td>{{ $requestSlip->complete_name }}</td>
+                      <td>{{ $requestSlip->address }}</td>
+                      <td>{{ $requestSlip->contact_no }}</td>
+                      <td>{{ $requestSlip->account_number }}</td>
+                      <td>{{ $requestSlip->meter_no }}</td>
+                      <td>{{ $requestSlip->reason_for_change_meter }}</td>
                       <th>
-                        @if($request_slip->status == 2)
+                        @if($requestSlip->status == 2)
                           <span class="badge bg-success p-2">Accepted</span>
-                        @elseif($request_slip->status == 3)
+                        @elseif($requestSlip->status == 3)
                           <span class="badge bg-danger p-2">Rejected</span>
                         @else
                           <span class="badge bg-warning p-2">Pending</span>
                         @endif
                       </th>
-                      <td>{{ $request_slip->status == 3 ? $request_slip->rejection_remarks ?? 'N/A' : 'N/A' }}</td>
-                      <td>{{ $request_slip->change_meter_request_id ? $request_slip->changeMeterRequest->control_no : 'N/A' }}</td>
+                      <td>{{ $requestSlip->status == 3 ? $requestSlip->rejection_remarks ?? 'N/A' : 'N/A' }}</td>
+                      <td>{{ $requestSlip->change_meter_request_id ? $requestSlip->changeMeterRequest->control_no : 'N/A' }}</td>
                       <td>
                         <div class="dropdown">
                           <button class="btn btn-sm btn-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
@@ -163,40 +163,44 @@
                           </button>
                           <div class="dropdown-menu dropdown-menu-end p-2">
                             <div class="d-grid gap-2">
-                              @if($request_slip->status == 1 && $request_slip->change_meter_request_id == null)
-                                @canany(['change-meter-request-edit', 'change-meter-request-delete'])
+                              @if($requestSlip->status == 1 && $requestSlip->change_meter_request_id == null)
+                                @canany(['change-meter-request-edit', 'change-meter-request-delete', 'change-meter-request-slip-edit'])
                                   <button type="button" class="btn btn-sm btn-info text-white review-cm-slip" data-bs-toggle="modal" data-bs-target="#slipActionModal"
-                                    data-slip-id="{{ $request_slip->id }}"
-                                    data-reject-action="{{ route('change-meter-request-slip.reject', $request_slip->id) }}"
-                                    data-control-no="{{ $request_slip->control_no }}"
-                                    data-created-at="{{ optional($request_slip->created_at)->format('M d, Y') }}"
-                                    data-reason="{{ $request_slip->reason_for_change_meter }}"
-                                    data-requested-by="{{ $request_slip->requested_by }}"
-                                    data-created-by="{{ $request_slip->created_name }}"
-                                    data-full-name="{{ $request_slip->complete_name }}"
-                                    data-account-number="{{ $request_slip->account_number }}"
-                                    data-first-name="{{ $request_slip->first_name }}"
-                                    data-last-name="{{ $request_slip->last_name }}"
-                                    data-contact-no="{{ $request_slip->contact_no }}"
-                                    data-meter-no="{{ $request_slip->meter_no }}"
-                                    data-municipality-id="{{ $request_slip->municipality_id }}"
-                                    data-municipality="{{ optional($request_slip->municipality)->municipality_name }}"
-                                    data-barangay-id="{{ $request_slip->barangay_id }}"
-                                    data-barangay="{{ optional($request_slip->barangay)->barangay_name }}"
-                                    data-sitio="{{ $request_slip->sitio }}"
-                                    data-reading="{{ $request_slip->reading }}"
-                                    data-landmark="{{ $request_slip->landmark }}">
+                                    data-slip-id="{{ $requestSlip->id }}"
+                                    data-reject-action="{{ route('change-meter-request-slip.reject') }}"
+                                    data-control-no="{{ $requestSlip->control_no }}"
+                                    data-created-at="{{ optional($requestSlip->created_at)->format('M d, Y') }}"
+                                    data-reason="{{ $requestSlip->reason_for_change_meter }}"
+                                    data-requested-by="{{ $requestSlip->requested_by }}"
+                                    data-created-by="{{ $requestSlip->created_name }}"
+                                    data-full-name="{{ $requestSlip->complete_name }}"
+                                    data-account-number="{{ $requestSlip->account_number }}"
+                                    data-first-name="{{ $requestSlip->first_name }}"
+                                    data-last-name="{{ $requestSlip->last_name }}"
+                                    data-contact-no="{{ $requestSlip->contact_no }}"
+                                    data-meter-no="{{ $requestSlip->meter_no }}"
+                                    data-municipality-id="{{ $requestSlip->municipality_id }}"
+                                    data-municipality="{{ optional($requestSlip->municipality)->municipality_name }}"
+                                    data-barangay-id="{{ $requestSlip->barangay_id }}"
+                                    data-barangay="{{ optional($requestSlip->barangay)->barangay_name }}"
+                                    data-sitio="{{ $requestSlip->sitio }}"
+                                    data-reading="{{ $requestSlip->reading }}"
+                                    data-landmark="{{ $requestSlip->landmark }}">
                                     <i class="fas fa-clipboard-check"></i> Review Request
                                   </button>
                                 @endcanany
-                                @can('change-meter-request-edit')
-                                  <a href="{{ route('change-meter-request-slip.edit', $request_slip->id) }}" class="btn btn-sm btn-primary"><i class="fas fa-edit"></i> Edit</a>
+                                @can('change-meter-request-slip-edit')
+                                  <a href="{{ route('change-meter-request-slip.edit', $requestSlip->id) }}" class="btn btn-sm btn-primary"><i class="fas fa-edit"></i> Edit</a>
                                 @endcan
-                                @can('change-meter-request-delete')
-                                  <a class="btn btn-sm btn-danger delete-cm-slip" href="{{ route('change-meter-request-slip.destroy', $request_slip->id) }}"><i class="fas fa-trash"></i> Delete</a>
+                                @can('change-meter-request-slip-delete')
+                                  <form method="POST" action="{{ route('change-meter-request-slip.destroy', $requestSlip) }}" data-delete-confirmation="Slip" data-record-name="{{ $requestSlip->control_no }}" class="d-grid">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="btn btn-sm btn-danger"><i class="fas fa-trash"></i> Delete</button>
+                                  </form>
                                 @endcan
                               @endif
-                              <a class="btn btn-sm btn-secondary view-cm-slip" data-slip-id="{{ $request_slip->id }}" href="#" data-bs-toggle="modal" data-bs-target="#viewCmSlipModal"><i class="fas fa-eye"></i> View</a>
+                              <a class="btn btn-sm btn-secondary view-cm-slip" data-slip-id="{{ $requestSlip->id }}" href="#" data-bs-toggle="modal" data-bs-target="#viewCmSlipModal"><i class="fas fa-eye"></i> View</a>
                             </div>
                           </div>
                         </div>
@@ -209,7 +213,7 @@
                   @endforelse
                 </tbody>
                </table>
-               <div id="pagination">{{ $change_meter_request_slips->links() }}</div>
+               <div id="pagination">{{ $changeMeterRequestSlips->links() }}</div>
               @include('service_connect_order.change_meter.request_slip.modals.slip-action-modal')
             </div>
           </div>

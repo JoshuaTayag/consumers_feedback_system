@@ -5,11 +5,11 @@
 
   <div class="container">
     <div class="row justify-content-center">
-      <div class="col-lg-12">
+      <div class="col-12 col-lg-12">
         <div class="card">
           <div class="card-header">
             <div class="row align-items-center">
-              <div class="col-lg-6">
+              <div class="col-12 col-lg-6">
                 <span class="mb-0 align-middle fs-3">Create New Record</span>
               </div>
             </div>
@@ -43,7 +43,7 @@
                       <input type="file" name="signature" class="form-control">
                   </div>
                 </div>
-                <div class="col-xs-12 col-sm-12 col-md-12 text-end">
+                <div class="col-12 text-end">
                   <a class="btn btn-warning" href="{{ route('change-meter-lead-contractor.index') }}"><i
                       class="fa fa-times"></i> Cancel </a>
                   <button type="submit" class="btn btn-success"><i class="fa fa-check"></i> Submit</button>

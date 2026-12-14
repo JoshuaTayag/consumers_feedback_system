@@ -12,6 +12,21 @@ class ChangeMeterRequest extends Model implements Auditable
     use HasFactory, SoftDeletes;
     use \OwenIt\Auditing\Auditable;
 
+    // status column: null = pending (not yet acted), see also config('constants.action_status_change_meter')
+    public const STATUS_ACTED_NOT_COMPLETED = 1;
+
+    public const STATUS_ACTED_COMPLETED = 2;
+
+    public const STATUS_DISPATCHED = 3;
+
+    /**
+     * Requests still waiting for the crew: pending (status null) or dispatched.
+     */
+    public function scopeNotYetActed($query)
+    {
+        return $query->where(fn ($statusQuery) => $statusQuery->whereNull('status')->orWhere('status', self::STATUS_DISPATCHED));
+    }
+
     public function getCreatedNameAttribute()
     {
         $user = User::where('id', $this->created_by)

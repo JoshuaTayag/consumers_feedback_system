@@ -3,14 +3,14 @@
 @section('content')
 <div class="container">
   <div class="row justify-content-center">
-      <div class="col-lg-12">
+      <div class="col-12 col-lg-12">
           <div class="card">
             <div class="card-header">
               <div class="row align-items-center">
-                  <div class="col-lg-6">
+                  <div class="col-12 col-lg-6">
                       <span class="mb-0 align-middle fs-3">Generate Change Meter Request Slip Report</span>
                   </div>
-                  <div class="col-lg-6 text-end">
+                  <div class="col-12 col-lg-6 text-lg-end mt-2 mt-lg-0">
                     @can('change-meter-request-slip-create')
                       <a class="btn btn-sm btn-primary" href="{{ route('change-meter-request-slip.index') }}"> Back </a>
                     @endcan
@@ -19,15 +19,15 @@
             </div>
             <form action="{{ route('generateChangeMeterRequestSlipReport') }}" method="GET">
               <div class="row p-3">
-                <div class="col-lg-2">
+                <div class="col-12 col-lg-2">
                   {{ Form::label('date_from', 'Date From;') }}
                   {{ Form::date('date_from', null, array('class' => 'form-control', 'required')) }}
                 </div>
-                <div class="col-lg-2">
+                <div class="col-12 col-lg-2">
                   {{ Form::label('date_to', 'Date To;') }}
                   {{ Form::date('date_to', null, array('class' => 'form-control', 'required')) }}
                 </div>
-                <div class="col-lg-2">
+                <div class="col-12 col-lg-2">
                   <label for="app_status" class="form-label mb-1">Status</label>
                   <select id="app_status" class="form-control" name="app_status">
                     <option value="" id="">ALL</option>
@@ -37,19 +37,19 @@
                   </select>
                 </div>
 
-                <div class="col-lg-2">
+                <div class="col-12 col-lg-2">
                   <div class="mb-2">
                       <label for="damage_cause" class="form-label mb-1">Damage Cause</label>
                       <select id="damage_cause" class="form-control" name="damage_cause" value="{{ old('damage_cause')}}">
                         <option value="">ALL</option>
-                        @foreach ($damage_meter_causes as $id => $damage_cause)          
-                          <option value="{{ $damage_cause }}" id="">{{ $damage_cause }}</option>
+                        @foreach ($damageMeterCauses as $damageCauseName)          
+                          <option value="{{ $damageCauseName }}">{{ $damageCauseName }}</option>
                         @endforeach
                       </select>
                   </div>
                 </div>
               
-                <div class="col-lg-2">
+                <div class="col-12 col-lg-2">
                   <div class="mb-2">
                     <label for="municipality" class="form-label mb-1">Municipality</label>
                     <select id="municipality" class="form-control" name="municipality" >
@@ -60,7 +60,7 @@
                     </select>
                   </div>
                 </div>
-                <div class="col-lg-2">
+                <div class="col-12 col-lg-2">
                   <div class="mb-2">
                     <label for="barangay" class="form-label mb-1">Barangay</label>
                     <select id="barangay" class="form-control" name="barangay">
@@ -70,7 +70,7 @@
                 </div>
 
 
-                <div class="col-lg-12 text-end pt-2 gap-2">
+                <div class="col-12 col-lg-12 text-end pt-2 gap-2">
                   <button type="submit" class="btn btn-sm btn-info"><i class="fa fa-search"></i> GENERATE</button>
                   <button type="button" class="btn btn-sm btn-info" onclick="clearSearch()"><i class="fa fa-eraser"></i> Clear</button>
                 </div>
