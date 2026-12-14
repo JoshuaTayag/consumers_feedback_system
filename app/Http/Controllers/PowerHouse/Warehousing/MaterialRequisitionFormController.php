@@ -70,7 +70,7 @@ class MaterialRequisitionFormController extends Controller
     $structures = Structure::orderBy('id', 'DESC')->get();
     $temp_items = TempMaterialRequisitionFormItem::with('item')->where('user_id', Auth::id())->orderBy('id', 'DESC')->get();
     $users = User::orderBy('name', 'asc')->get();
-    $districts = DB::connection('sqlSrvMembership')->table('districts')->select('*')->get();
+    $districts = DB::table('districts')->select('*')->get();
 
     return view('power_house.warehousing.material_requisition_form_create', compact('structures', 'temp_items', 'users', 'districts'));
   }
@@ -169,7 +169,7 @@ class MaterialRequisitionFormController extends Controller
     $structures = Structure::orderBy('id', 'DESC')->get();
     $users = User::orderBy('name', 'asc')->get();
     $liquidation = DB::table('material_requisition_form_liquidations')->where('material_requisition_form_id', $id)->get();
-    $districts = DB::connection('sqlSrvMembership')->table('districts')->select('*')->get();
+    $districts = DB::table('districts')->select('*')->get();
     return view('power_house.warehousing.material_requisition_form_edit', compact('structures', 'users', 'districts', 'mrf', 'liquidation'));
   }
 
@@ -758,7 +758,7 @@ class MaterialRequisitionFormController extends Controller
     $mrf = MaterialRequisitionForm::with('items')->find($id);
     $structures = Structure::orderBy('id', 'DESC')->get();
     $users = User::orderBy('name', 'asc')->get();
-    $districts = DB::connection('sqlSrvMembership')->table('districts')->select('*')->get();
+    $districts = DB::table('districts')->select('*')->get();
 
     $existing_mcrt = DB::table('material_requisition_forms')->pluck('mcrt_no');
 

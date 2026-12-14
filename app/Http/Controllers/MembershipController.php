@@ -70,8 +70,7 @@ class MembershipController extends Controller
      */
     public function create()
     {
-        $districts = DB::connection('sqlSrvMembership')
-        ->table('districts')
+        $districts = DB::table('districts')
         ->select('*')
         ->get();
 
@@ -81,8 +80,7 @@ class MembershipController extends Controller
 
     public function preMembershipCreate()
     {
-        $districts = DB::connection('sqlSrvMembership')
-        ->table('districts')
+        $districts = DB::table('districts')
         ->select('*')
         ->get();
 
@@ -200,8 +198,7 @@ class MembershipController extends Controller
     {
         $member = Membership::find($id);
         // dd($member);
-        $districts = DB::connection('sqlSrvMembership')
-        ->table('districts')
+        $districts = DB::table('districts')
         ->select('*')
         ->get();
         
@@ -213,8 +210,7 @@ class MembershipController extends Controller
     {
         $pre_member = Premembership::with('district', 'municipality', 'barangay')->find($id);
         // dd($pre_member);
-        $districts = DB::connection('sqlSrvMembership')
-        ->table('districts')
+        $districts = DB::table('districts')
         ->select('*')
         ->get();
         

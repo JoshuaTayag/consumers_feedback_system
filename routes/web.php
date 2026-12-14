@@ -1,5 +1,10 @@
 <?php
 
+use App\Http\Controllers\DataManagement\AreaController;
+use App\Http\Controllers\DataManagement\BarangayController;
+use App\Http\Controllers\DataManagement\FeederController;
+use App\Http\Controllers\DataManagement\KwhMeterDamageCauseTypeController;
+use App\Http\Controllers\DataManagement\MunicipalityController;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Foundation\Auth\EmailVerificationRequest;
 
@@ -258,13 +263,13 @@ Route::group(['middleware' => 'auth'], function () {
   Route::get('kwh-meter-request-report-pdf', [App\Http\Controllers\PowerHouse\Warehousing\KwhMeterRequestController::class, 'KwhMeterPdfReport'])->name('KwhMeterPdfReport');
   // Route::get('change-meter-request-pay/search', [App\Http\Controllers\ChangeMeterRequestTransactionController::class, 'createCMSearch'])->name('cmTransactionSearch');
 
-  Route::resource('barangays', App\Http\Controllers\BarangayController::class);
-  Route::get('export_barangays', [App\Http\Controllers\BarangayController::class, 'exportCsv'])->name('barangays.exportCsv');
-  Route::resource('municipalities', App\Http\Controllers\MunicipalityController::class);
-  Route::resource('kwh-meter-damage-cause-types', App\Http\Controllers\KwhMeterDamageCauseTypeController::class);
-
-  Route::resource('areas', App\Http\Controllers\AreaController::class);
-  Route::resource('feeders', App\Http\Controllers\FeederController::class);
+  // DATA MANAGEMENT
+  Route::resource('barangays', BarangayController::class)->except('show');
+  Route::get('export_barangays', [BarangayController::class, 'exportCsv'])->name('barangays.exportCsv');
+  Route::resource('municipalities', MunicipalityController::class)->except('show');
+  Route::resource('kwh-meter-damage-cause-types', KwhMeterDamageCauseTypeController::class)->except('show');
+  Route::resource('areas', AreaController::class)->except('show');
+  Route::resource('feeders', FeederController::class)->except('show');
   Route::get('change-meter-request-slip/check-account', [App\Http\Controllers\ChangeMeterRequestSlipController::class, 'checkAccount'])->name('change-meter-request-slip.check-account');
   Route::get('change-meter-request-slip/search', [App\Http\Controllers\ChangeMeterRequestSlipController::class, 'search'])->name('change-meter-request-slip.search');
   Route::resource('change-meter-request-slip', App\Http\Controllers\ChangeMeterRequestSlipController::class);

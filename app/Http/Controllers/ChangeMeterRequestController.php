@@ -77,7 +77,7 @@ class ChangeMeterRequestController extends Controller
    */
   public function create()
   {
-    $municipalities = DB::connection('sqlSrvMembership')->table('municipalities')->select('*')->orderBy('municipality_name', 'asc')->get();
+    $municipalities = DB::table('municipalities')->select('*')->orderBy('municipality_name', 'asc')->get();
 
     $consumer_types = DB::connection('sqlSrvHousewiring')->table('consumer_types')->select('*')->orderBy('name_type', 'asc')->get();
 
@@ -285,7 +285,7 @@ class ChangeMeterRequestController extends Controller
     } else {
       $barangays = DB::connection('sqlSrvMembership')->table('Barangay Table')->select('*')->orderBy('Brgy', 'asc')->get();
 
-      $municipalities = DB::connection('sqlSrvMembership')->table('municipalities')->select('*')->orderBy('municipality_name', 'asc')->get();
+      $municipalities = DB::table('municipalities')->select('*')->orderBy('municipality_name', 'asc')->get();
 
       $consumer_types = DB::connection('sqlSrvHousewiring')->table('consumer_types')->select('*')->orderBy('name_type', 'asc')->get();
 
@@ -906,7 +906,7 @@ class ChangeMeterRequestController extends Controller
 
   public function viewReport(Request $request)
   {
-    $municipalities = DB::connection('sqlSrvMembership')->table('municipalities')->select('*')->orderBy('municipality_name', 'asc')->get();
+    $municipalities = DB::table('municipalities')->select('*')->orderBy('municipality_name', 'asc')->get();
 
     $contractors = ChangeMeterLeadContractor::pluck('contractor_team_leader_full_name', 'id');
 

@@ -37,8 +37,7 @@ class LifelineController extends Controller
      */
     public function create()
     {
-        $districts = DB::connection('sqlSrvMembership')
-        ->table('districts')
+        $districts = DB::table('districts')
         ->select('*')
         ->get();
 
@@ -208,8 +207,7 @@ class LifelineController extends Controller
     {
         $lifeline = Lifeline::find($id);
 
-        $districts = DB::connection('sqlSrvMembership')
-        ->table('districts')
+        $districts = DB::table('districts')
         ->select('*')
         ->get();
 
@@ -546,8 +544,7 @@ class LifelineController extends Controller
     public function lifelineReport()
     {
         // $lifeline_datas = Lifeline::with('district', 'municipality', 'barangay')->orderBy('id','DESC')->paginate(10);
-        $districts = DB::connection('sqlSrvMembership')
-        ->table('districts')
+        $districts = DB::table('districts')
         ->select('*')
         ->get();
         // $lifeline_data = "";
@@ -611,14 +608,12 @@ class LifelineController extends Controller
         $non_four_ps_count = $non_four_ps->count();
         $requests = $request->all();
 
-        $district_name = DB::connection('sqlSrvMembership')
-        ->table('districts')
+        $district_name = DB::table('districts')
         ->select('district_name')
         ->where('id', $requests['district'])
         ->pluck('district_name');
 
-        $municipality_name = DB::connection('sqlSrvMembership')
-        ->table('municipalities')
+        $municipality_name = DB::table('municipalities')
         ->select('municipality_name')
         ->where('id', $requests['municipality'])
         ->pluck('municipality_name');
