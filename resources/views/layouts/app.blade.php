@@ -48,8 +48,30 @@
       right: 100%;
       left: auto;
       }
-      .dropdown-menu > li:hover > .dropdown-submenu {
+      .dropdown-menu > li:hover > .dropdown-submenu,
+      .dropdown-menu > li.submenu-open > .dropdown-submenu {
       display: block;
+      }
+      /* Collapsed (mobile) navbar: show submenus indented below their parent instead of off-screen to the right */
+      @media (max-width: 767.98px) {
+        .dropdown-menu .dropdown-submenu,
+        .dropdown-menu .dropdown-submenu-left {
+          position: static;
+          margin-left: 1rem;
+          border: 0;
+          box-shadow: none;
+        }
+        .dropdown-menu > li:hover > .dropdown-submenu {
+          display: none;
+        }
+        .dropdown-menu > li.submenu-open > .dropdown-submenu {
+          display: block;
+        }
+        .dropdown-item {
+          padding-top: .5rem;
+          padding-bottom: .5rem;
+          white-space: normal;
+        }
       }
       thead tr th {
         background-color: #006DCC !important;
@@ -196,6 +218,56 @@
         </main>
     </div>
     @include('sweetalert::alert')
+    <script>
+      // Open nested navbar submenus by tap/click (touch screens have no hover).
+      document.querySelectorAll('.dropdown-menu > li > .dropdown-submenu').forEach(function (submenu) {
+        const submenuToggle = submenu.previousElementSibling;
+        if (!submenuToggle) {
+          return;
+        }
+
+        submenuToggle.addEventListener('click', function (event) {
+          event.preventDefault();
+          event.stopPropagation(); // keep the parent Bootstrap dropdown open
+
+          const parentItem = submenu.parentElement;
+          parentItem.parentElement.querySelectorAll(':scope > li.submenu-open').forEach(function (openItem) {
+            if (openItem !== parentItem) {
+              openItem.classList.remove('submenu-open');
+            }
+          });
+          parentItem.classList.toggle('submenu-open');
+        });
+      });
+
+      // Ask before deleting: add data-delete-confirmation="<record label>" and data-record-name="<name>" to a DELETE form.
+      document.addEventListener('submit', function (event) {
+        const deleteForm = event.target.closest('form[data-delete-confirmation]');
+        if (!deleteForm || deleteForm.dataset.confirmed === 'true') {
+          return;
+        }
+
+        event.preventDefault();
+        const recordLabel = deleteForm.dataset.deleteConfirmation;
+        const recordName = deleteForm.dataset.recordName || `this ${recordLabel.toLowerCase()}`;
+
+        Swal.fire({
+          title: `Delete ${recordLabel}?`,
+          text: `Are you sure you want to delete "${recordName}"?`,
+          icon: 'warning',
+          showCancelButton: true,
+          confirmButtonColor: '#d33',
+          cancelButtonColor: '#6c757d',
+          confirmButtonText: 'Yes, delete it!',
+          cancelButtonText: 'Cancel'
+        }).then(function (result) {
+          if (result.isConfirmed) {
+            deleteForm.dataset.confirmed = 'true';
+            deleteForm.submit();
+          }
+        });
+      });
+    </script>
 </body>
 @yield('script')
 </html>

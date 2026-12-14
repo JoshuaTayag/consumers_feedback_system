@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\DataManagement\AreaController;
+use App\Http\Controllers\DataManagement\FeederController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -76,6 +78,6 @@ Route::post('fetch-municipalities', [App\Http\Controllers\AddressController::cla
 Route::post('fetch-barangays', [App\Http\Controllers\AddressController::class, 'fetchBarangays'])->name('fetchBarangays');
 
 // Data endpoints for the Change Meter Request Slip page - return JSON
-Route::get('/areas', [App\Http\Controllers\AreaController::class, 'fetchAreas']);
-Route::get('/feeders', [App\Http\Controllers\FeederController::class, 'fetchFeeders']);
+Route::get('/areas', [AreaController::class, 'fetchAreas']);
+Route::get('/feeders', [FeederController::class, 'fetchFeeders']);
 Route::get('/slips/{id}', [App\Http\Controllers\ChangeMeterRequestSlipController::class, 'fetchSlip']);

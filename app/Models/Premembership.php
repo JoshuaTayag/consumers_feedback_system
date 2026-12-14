@@ -27,7 +27,6 @@ class Premembership extends Model implements Auditable
         return $this->belongsTo('App\Models\DataManagement\Barangay', 'barangay_id', 'id');
     }
 
-    protected $connection = 'sqlSrvMembership';
     protected $table = 'pre_membership';
     protected $fillable = ['first_name', 
                         'middle_name', 

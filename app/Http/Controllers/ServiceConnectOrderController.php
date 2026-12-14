@@ -46,8 +46,7 @@ class ServiceConnectOrderController extends Controller
      */
     public function create()
     {
-        $districts = DB::connection('sqlSrvMembership')
-        ->table('districts')
+        $districts = DB::table('districts')
         ->select('*')
         ->get();
 

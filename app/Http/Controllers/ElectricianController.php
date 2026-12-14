@@ -37,8 +37,7 @@ class ElectricianController extends Controller
      */
     public function create()
     {
-        $districts = DB::connection('sqlSrvMembership')
-        ->table('districts')
+        $districts = DB::table('districts')
         ->select('*')
         ->get();
 
@@ -248,8 +247,7 @@ class ElectricianController extends Controller
         $data = Electrician::find($electrician);
         $account_number = $data[0]->electrician_accounts[0]->account_no;
 
-        $districts = DB::connection('sqlSrvMembership')
-        ->table('districts')
+        $districts = DB::table('districts')
         ->select('*')
         ->get();
 
@@ -467,8 +465,7 @@ class ElectricianController extends Controller
     {
         $electricians = Electrician::orderBy('last_name', 'asc')->where('application_status', 2)->get();
         $control_id = Helper::IDGeneratorQueryBuilder(DB::table('barangay_electrician_complaints'), 'control_number', 4, date('Y'));
-        $districts = DB::connection('sqlSrvMembership')
-        ->table('districts')
+        $districts = DB::table('districts')
         ->select('*')
         ->get();
         return view('electrician.complaint.create')->with(compact('electricians','control_id', 'districts'));
@@ -552,8 +549,7 @@ class ElectricianController extends Controller
     {
         $complaint = ElectricianComplaint::find($id);
         $electricians = Electrician::orderBy('id', 'desc')->where('application_status', 2)->get();
-        $districts = DB::connection('sqlSrvMembership')
-        ->table('districts')
+        $districts = DB::table('districts')
         ->select('*')
         ->get();
         // dd($complaint->other_nature_of_complaint);
@@ -673,8 +669,7 @@ class ElectricianController extends Controller
 
     public function electricianActivityCreate()
     {
-        $districts = DB::connection('sqlSrvMembership')
-        ->table('districts')
+        $districts = DB::table('districts')
         ->select('*')
         ->get();
         return view('electrician.activity.create')->with(compact('districts'));
@@ -765,8 +760,7 @@ class ElectricianController extends Controller
             ->select('id', 'first_name', 'last_name')
             ->get();
 
-        $districts = DB::connection('sqlSrvMembership')
-            ->table('districts')
+        $districts = DB::table('districts')
             ->select('*')
             ->get();
 
@@ -841,8 +835,7 @@ class ElectricianController extends Controller
 
     public function electricianMasterlistReport()
     {
-        $districts = DB::connection('sqlSrvMembership')
-            ->table('districts')
+        $districts = DB::table('districts')
             ->select('*')
             ->get();
         return view('electrician.electrician_report')->with(compact('districts'));

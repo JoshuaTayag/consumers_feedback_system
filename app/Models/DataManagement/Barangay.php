@@ -2,45 +2,81 @@
 
 namespace App\Models\DataManagement;
 
+use App\Models\BarangayElectrician\ElectricianAddress;
+use App\Models\ChangeMeterRequest;
+use App\Models\ChangeMeterRequestSlip;
+use App\Models\Concerns\PreventsDeletionWhenReferenced;
+use App\Models\Lifeline;
+use App\Models\MaterialRequisitionForm;
+use App\Models\PaymentTransaction;
+use App\Models\Premembership;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use OwenIt\Auditing\Auditable as AuditableTrait;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class Barangay extends Model implements Auditable
 {
-    use HasFactory, SoftDeletes;
-    use \OwenIt\Auditing\Auditable;
-    
-    protected $connection = 'sqlSrvMembership';
-    protected $table = 'barangays';
+    use AuditableTrait, HasFactory, PreventsDeletionWhenReferenced, SoftDeletes;
+
     protected $fillable = [
         'barangay_name',
         'municipality_id',
     ];
 
-    public function municipality()
+    public function municipality(): BelongsTo
     {
-        return $this->belongsTo('App\Models\DataManagement\Municipality');
+        return $this->belongsTo(Municipality::class);
     }
 
-    public function preMembership()
+    public function preMemberships(): HasMany
     {
-        return $this->hasMany('App\Models\Premembership');
+        return $this->hasMany(Premembership::class);
     }
 
-    public function lifeline()
+    public function lifelines(): HasMany
     {
-        return $this->hasMany('App\Models\Lifeline');
+        return $this->hasMany(Lifeline::class);
     }
 
-    public function mrf()
+    public function materialRequisitionForms(): HasMany
     {
-        return $this->hasMany('App\Models\MaterialRequisitionForm');
+        return $this->hasMany(MaterialRequisitionForm::class);
     }
 
-    public function electrician_address()
+    public function electricianAddresses(): HasMany
     {
-        return $this->hasMany('App\Models\BarangayElectrician\ElectricianAddress');
+        return $this->hasMany(ElectricianAddress::class);
+    }
+
+    public function changeMeterRequests(): HasMany
+    {
+        return $this->hasMany(ChangeMeterRequest::class);
+    }
+
+    public function changeMeterRequestSlips(): HasMany
+    {
+        return $this->hasMany(ChangeMeterRequestSlip::class);
+    }
+
+    public function paymentTransactions(): HasMany
+    {
+        return $this->hasMany(PaymentTransaction::class);
+    }
+
+    protected function deletionReferences(): array
+    {
+        return [
+            'preMemberships' => 'Pre-Membership',
+            'lifelines' => 'Lifeline',
+            'materialRequisitionForms' => 'Material Requisition Form',
+            'electricianAddresses' => 'Electrician Address',
+            'changeMeterRequests' => 'Change Meter Request',
+            'changeMeterRequestSlips' => 'Change Meter Request Slip',
+            'paymentTransactions' => 'Payment Transaction',
+        ];
     }
 }

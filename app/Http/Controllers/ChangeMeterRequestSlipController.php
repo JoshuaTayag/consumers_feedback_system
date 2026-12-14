@@ -96,7 +96,7 @@ class ChangeMeterRequestSlipController extends Controller
   public function create()
   {
     $areas = Area::with('feeders:id,area_id,feeder_name')->orderBy('id')->get();
-    $municipalities = DB::connection('sqlSrvMembership')->table('municipalities')->select('*')->orderBy('municipality_name', 'asc')->get();
+    $municipalities = DB::table('municipalities')->select('*')->orderBy('municipality_name', 'asc')->get();
     $employees = DB::connection('prismSystemConnection')->table('employee')->select(DB::raw("CONCAT(lastname, ', ', firstname, ' ', LEFT(middlename, 1), '.') as fullname"))->orderBy('lastname', 'asc')->get();
     $damageCauses = KwhMeterDamageCauseType::select('id', 'name')->orderBy('name', 'asc')->get();
     return view('service_connect_order.change_meter.request_slip.create', compact('areas', 'municipalities', 'employees', 'damageCauses'));
@@ -149,7 +149,7 @@ class ChangeMeterRequestSlipController extends Controller
   public function edit(ChangeMeterRequestSlip $changeMeterRequestSlip)
   {
     $areas = Area::with('feeders:id,area_id,feeder_name')->orderBy('id')->get();
-    $municipalities = DB::connection('sqlSrvMembership')->table('municipalities')->select('*')->orderBy('municipality_name', 'asc')->get();
+    $municipalities = DB::table('municipalities')->select('*')->orderBy('municipality_name', 'asc')->get();
     $change_meter_request_slip = ChangeMeterRequestSlip::find($changeMeterRequestSlip->id);
     $employees = DB::connection('prismSystemConnection')->table('employee')->select(DB::raw("CONCAT(lastname, ', ', firstname, ' ', LEFT(middlename, 1), '.') as fullname"))->orderBy('lastname', 'asc')->get();
     $damageCauses = KwhMeterDamageCauseType::select('id', 'name')->orderBy('name', 'asc')->get();
@@ -240,7 +240,7 @@ class ChangeMeterRequestSlipController extends Controller
 
   public function viewReport(Request $request)
   {
-    $municipalities = DB::connection('sqlSrvMembership')->table('municipalities')->select('*')->orderBy('municipality_name', 'asc')->get();
+    $municipalities = DB::table('municipalities')->select('*')->orderBy('municipality_name', 'asc')->get();
 
     $damage_meter_causes = KwhMeterDamageCauseType::pluck('name', 'id');
 

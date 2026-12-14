@@ -8,10 +8,10 @@
         <div class="card">
           <div class="card-header">
             <div class="row align-items-center">
-              <div class="col-lg-6">
+              <div class="col-12 col-md-6">
                 <span class="mb-0 align-middle fs-3">Edit Feeder</span>
               </div>
-              <div class="col-lg-6 text-end">
+              <div class="col-12 col-md-6 text-md-end mt-2 mt-md-0">
                 <a class="btn btn-primary" href="{{ route('feeders.index') }}"> Back </a>
               </div>
             </div>

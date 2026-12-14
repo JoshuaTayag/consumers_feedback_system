@@ -26,8 +26,7 @@ class PaymentTransactionController extends Controller
      */
     public function create()
     {
-        $municipalities = DB::connection('sqlSrvMembership')
-        ->table('municipalities')
+        $municipalities = DB::table('municipalities')
         ->select('*')
         ->orderBy('municipality_name', 'asc')
         ->get();

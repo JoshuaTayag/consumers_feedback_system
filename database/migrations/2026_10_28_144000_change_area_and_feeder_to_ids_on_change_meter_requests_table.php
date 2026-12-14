@@ -37,9 +37,11 @@ return new class extends Migration
                 ->update(['feeder_id' => $feeder->id]);
         }
 
-        // A failed earlier run may have left the area foreign key behind
-        foreach (['change_meter_requests_area_id_foreign', 'change_meter_requests_feeder_id_foreign'] as $fk) {
-            DB::statement("IF OBJECT_ID('{$fk}', 'F') IS NOT NULL ALTER TABLE change_meter_requests DROP CONSTRAINT {$fk}");
+        // A failed earlier run may have left the area foreign key behind (SQL Server only syntax)
+        if (DB::getDriverName() === 'sqlsrv') {
+            foreach (['change_meter_requests_area_id_foreign', 'change_meter_requests_feeder_id_foreign'] as $fk) {
+                DB::statement("IF OBJECT_ID('{$fk}', 'F') IS NOT NULL ALTER TABLE change_meter_requests DROP CONSTRAINT {$fk}");
+            }
         }
 
         Schema::table('change_meter_requests', function (Blueprint $table) {

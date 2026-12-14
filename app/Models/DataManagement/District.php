@@ -2,38 +2,40 @@
 
 namespace App\Models\DataManagement;
 
+use App\Models\BarangayElectrician\ElectricianAddress;
+use App\Models\Lifeline;
+use App\Models\MaterialRequisitionForm;
+use App\Models\Premembership;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class District extends Model
 {
     use HasFactory;
 
-    protected $connection = 'sqlSrvMembership';
-    protected $table = 'districts';
-
-    public function municipality()
+    public function municipalities(): HasMany
     {
-        return $this->hasMany('App\Models\DataManagement\Municipality');
+        return $this->hasMany(Municipality::class);
     }
 
-    public function preMembership()
+    public function preMemberships(): HasMany
     {
-        return $this->hasMany('App\Models\Premembership');
-    }
-    
-    public function lifeline()
-    {
-        return $this->hasMany('App\Models\Lifeline');
+        return $this->hasMany(Premembership::class);
     }
 
-    public function mrf()
+    public function lifelines(): HasMany
     {
-        return $this->hasMany('App\Models\MaterialRequisitionForm');
+        return $this->hasMany(Lifeline::class);
     }
-    
-    public function electrician_address()
+
+    public function materialRequisitionForms(): HasMany
     {
-        return $this->hasMany('App\Models\BarangayElectrician\ElectricianAddress');
+        return $this->hasMany(MaterialRequisitionForm::class);
+    }
+
+    public function electricianAddresses(): HasMany
+    {
+        return $this->hasMany(ElectricianAddress::class);
     }
 }
