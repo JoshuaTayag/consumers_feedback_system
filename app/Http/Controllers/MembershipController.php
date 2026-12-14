@@ -141,7 +141,7 @@ class MembershipController extends Controller
         // validate requests
         $this->validate($request, [
             'first_name' => ['required', 
-                Rule::unique('sqlSrvMembership.pre_membership')->where(function ($query) use($request) {
+                Rule::unique('pre_membership')->where(function ($query) use($request) {
                     return $query->where('first_name', $request->first_name)
                     ->where('last_name', $request->last_name);
                 }),
@@ -151,9 +151,9 @@ class MembershipController extends Controller
             // 'date_of_birth' => ['required', 'string', 'max:255'],
             'contact_no' => ['regex:/^((09))[0-9]{9}/', 'digits:11'],
             'place_conducted' => ['required', 'string', 'max:255'],
-            'district' => ['required', 'string', 'max:255'],
-            'municipality' => ['required', 'string', 'max:255'],
-            'barangay' => ['string', 'max:255'],
+            'district' => ['required', Rule::exists('districts', 'id')],
+            'municipality' => ['required', Rule::exists('municipalities', 'id')->whereNull('deleted_at')],
+            'barangay' => [Rule::exists('barangays', 'id')->whereNull('deleted_at')],
             'date_conducted' => ['required', 'string'],
             'time_conducted' => ['required', 'string'],
             'pms_conductor' => ['required', 'string'],
@@ -269,7 +269,7 @@ class MembershipController extends Controller
         $this->validate($request, [
             // 'first_name' => ['required', 'string', 'max:255'],
             'first_name' => ['required', 
-                Rule::unique('sqlSrvMembership.pre_membership')->ignore($id)->where(function ($query) use($request) {
+                Rule::unique('pre_membership')->ignore($id)->where(function ($query) use($request) {
                     return $query->where('first_name', $request->first_name)
                     ->where('last_name', $request->last_name);
                 }),
@@ -279,9 +279,9 @@ class MembershipController extends Controller
             // 'date_of_birth' => ['required', 'string', 'max:255'],
             'contact_no' => ['regex:/^((09))[0-9]{9}/','digits:11'],
             'place_conducted' => ['required', 'string', 'max:255'],
-            'district' => ['required', 'string', 'max:255'],
-            'municipality' => ['required', 'string', 'max:255'],
-            'barangay' => ['string', 'max:255'],
+            'district' => ['required', Rule::exists('districts', 'id')],
+            'municipality' => ['required', Rule::exists('municipalities', 'id')->whereNull('deleted_at')],
+            'barangay' => [Rule::exists('barangays', 'id')->whereNull('deleted_at')],
             'date_conducted' => ['required', 'string'],
             'time_conducted' => ['required', 'string'],
             'pms_conductor' => ['required', 'string'],

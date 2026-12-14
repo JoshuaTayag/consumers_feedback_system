@@ -81,7 +81,11 @@ class BarangayTest extends DatabaseTestCase
     {
         $this->actingAsUserWithPermissions(['barangay-delete']);
         $barangay = Barangay::factory()->create();
-        $this->insertPlaceholderRow('pre_membership', ['barangay_id' => $barangay->id], 'sqlSrvMembership');
+        $this->insertPlaceholderRow('pre_membership', [
+            'barangay_id' => $barangay->id,
+            'municipality_id' => $barangay->municipality_id,
+            'district_id' => $barangay->municipality->district_id,
+        ]);
         $this->insertPlaceholderRow('change_meter_requests', ['barangay_id' => $barangay->id]);
 
         $this->delete(route('barangays.destroy', $barangay))->assertSessionHas(
