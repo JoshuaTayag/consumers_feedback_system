@@ -4,8 +4,8 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use OwenIt\Auditing\Contracts\Auditable;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use OwenIt\Auditing\Contracts\Auditable;
 
 class ChangeMeterRequest extends Model implements Auditable
 {
@@ -27,22 +27,68 @@ class ChangeMeterRequest extends Model implements Auditable
         return $query->where(fn ($statusQuery) => $statusQuery->whereNull('status')->orWhere('status', self::STATUS_DISPATCHED));
     }
 
+    // status is not cast, so the mobile API keeps returning it exactly as before; compare with (int).
+
+    /**
+     * Only pending requests (not yet dispatched) without an assigned meter can be edited.
+     */
+    public function isEditable(): bool
+    {
+        return $this->status === null && $this->new_meter_no === null;
+    }
+
+    public function isPending(): bool
+    {
+        return $this->status === null;
+    }
+
+    public function isDispatched(): bool
+    {
+        return (int) $this->status === self::STATUS_DISPATCHED;
+    }
+
+    public function isCompleted(): bool
+    {
+        return (int) $this->status === self::STATUS_ACTED_COMPLETED;
+    }
+
+    /**
+     * Pending, dispatched or acted-not-completed requests can be posted.
+     * A completed one must be reset first.
+     */
+    public function canBePosted(): bool
+    {
+        return ! $this->isCompleted();
+    }
+
+    public function canBeArchived(): bool
+    {
+        return ! $this->isCompleted();
+    }
+
+    public function canResetStatus(): bool
+    {
+        return $this->isCompleted();
+    }
+
     public function getCreatedNameAttribute()
     {
         $user = User::where('id', $this->created_by)
             ->get();
         $employee = $user[0]->employee;
-        if($employee){
-            return $employee->prefix . " " . $employee->first_name . " " . substr($employee->middle_name, 0, 1). "." . " " . $employee->last_name . " " . $employee->suffix;
+        if ($employee) {
+            return $employee->prefix.' '.$employee->first_name.' '.substr($employee->middle_name, 0, 1).'.'.' '.$employee->last_name.' '.$employee->suffix;
         }
+
         return $user[0]->name;
     }
 
     public function getCrewFullNameAttribute()
     {
         if ($this->changeMeterRequestCrew) {
-            return $this->changeMeterRequestCrew->first_name . ' ' . $this->changeMeterRequestCrew->last_name;
+            return $this->changeMeterRequestCrew->first_name.' '.$this->changeMeterRequestCrew->last_name;
         }
+
         return 'No Crew Assigned';
     }
 
@@ -51,7 +97,7 @@ class ChangeMeterRequest extends Model implements Auditable
         if ($this->municipality_id && $this->barangay_id) {
             $parts = array_filter([
                 $this->sitio ? strtoupper($this->sitio) : null,
-                'BRGY. ' . $this->barangay->barangay_name,
+                'BRGY. '.$this->barangay->barangay_name,
                 $this->municipality->municipality_name,
             ]);
 
@@ -64,8 +110,9 @@ class ChangeMeterRequest extends Model implements Auditable
     public function getFullNameAttribute()
     {
         if ($this->last_name && $this->first_name) {
-            return $this->last_name . ", " . $this->first_name . " " . substr($this->middle_name, 0, 1) . ".";
+            return $this->last_name.', '.$this->first_name.' '.substr($this->middle_name, 0, 1).'.';
         }
+
         return 'No Name Available';
     }
 
@@ -96,17 +143,17 @@ class ChangeMeterRequest extends Model implements Auditable
 
     public function postedMeterHistory()
     {
-        return $this->hasOne('App\Models\ChangeMeterRequestPostingHistory' , 'sco_no', 'control_no');
+        return $this->hasOne('App\Models\ChangeMeterRequestPostingHistory', 'sco_no', 'control_no');
     }
 
     public function changeMeterRequestTransaction()
     {
-        return $this->hasOne('App\Models\ChangeMeterRequestTransaction' , 'change_meter_id', 'id');
+        return $this->hasOne('App\Models\ChangeMeterRequestTransaction', 'change_meter_id', 'id');
     }
 
     public function changeMeterRequestCrew()
     {
-        return $this->hasOne('App\Models\ChangeMeterRequestContractor' , 'id', 'crew');
+        return $this->hasOne('App\Models\ChangeMeterRequestContractor', 'id', 'crew');
     }
 
     public function assignedMeter()
@@ -140,7 +187,7 @@ class ChangeMeterRequest extends Model implements Auditable
     {
         $hasCustomer = $requireCustomer ? $this->hasCustomerSignature() : true;
         $hasContractor = $requireContractor ? $this->hasContractorSignature() : true;
-        
+
         return $hasCustomer && $hasContractor;
     }
 

@@ -123,7 +123,7 @@ Route::group(['middleware' => 'auth'], function () {
   Route::post('validate-meter-no', [App\Http\Controllers\ChangeMeterRequestController::class, 'validateMeterPosting'])->name('validateMeterPosting');
   Route::get('pdf-sco-cm/{id}', [App\Http\Controllers\ChangeMeterRequestController::class, 'printChangeMeterRequest'])->name('printChangeMeterRequest');
   Route::get('change-meter-request/search', [App\Http\Controllers\ChangeMeterRequestController::class, 'search'])->name('cm.search');
-  Route::get('change-meter-request/{id}', [App\Http\Controllers\ChangeMeterRequestController::class, 'destroy'])->name('deleteCM');
+  Route::delete('change-meter-request/{id}', [App\Http\Controllers\ChangeMeterRequestController::class, 'destroy'])->name('deleteCM');
   Route::get('change-meter-request-view/{id}', [App\Http\Controllers\ChangeMeterRequestController::class, 'view'])->name('viewCM');
   Route::get('change-meter-request-report', [App\Http\Controllers\ChangeMeterRequestController::class, 'viewReport'])->name('viewReport');
   Route::get('change-meter-request-report/pdf', [App\Http\Controllers\ChangeMeterRequestController::class, 'generateReport'])->name('generateReport');

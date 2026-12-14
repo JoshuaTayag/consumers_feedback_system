@@ -2,7 +2,6 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Spatie\Permission\Models\Permission;
 
@@ -86,6 +85,8 @@ class PermissionTableSeeder extends Seeder
 
             'change-meter-request-dispatch',
             'change-meter-request-assign',
+            'change-meter-request-post',
+            'change-meter-request-reset-status',
 
             'barangay-list',
             'barangay-create',
@@ -125,12 +126,12 @@ class PermissionTableSeeder extends Seeder
             'change-meter-request-slip-list',
             'change-meter-request-slip-create',
             'change-meter-request-slip-edit',
-            'change-meter-request-slip-delete'
+            'change-meter-request-slip-delete',
 
-         ];
-      
-         foreach ($permissions as $permission) {
-              Permission::firstOrCreate(['name' => $permission]);
-         }
+        ];
+
+        foreach ($permissions as $permission) {
+            Permission::firstOrCreate(['name' => $permission]);
+        }
     }
 }
