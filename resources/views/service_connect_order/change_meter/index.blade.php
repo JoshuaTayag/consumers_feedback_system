@@ -10,11 +10,11 @@
               <div class="cmd-stat-icon"><i class="fas fa-clipboard-list"></i></div>
               <div class="flex-grow-1 text-center">
                   <div class="cmd-stat-label">Unacted Requests</div>
-                  <div class="cmd-stat-value">{{ $change_meter_status_count['total']['unacted'] ?? 0 }}</div>
+                  <div class="cmd-stat-value">{{ $statusCounts['total']['unacted'] ?? 0 }}</div>
                   <div class="cmd-stat-breakdown justify-content-between">
-                      <span>Today<strong>{{ $change_meter_status_count['today']['unacted'] ?? 0 }}</strong></span>
-                      <span>Yesterday<strong>{{ $change_meter_status_count['yesterday']['unacted'] ?? 0 }}</strong></span>
-                      <span>Older<strong>{{ $change_meter_status_count['old_transactions']['unacted'] ?? 0 }}</strong></span>
+                      <span>Today<strong>{{ $statusCounts['today']['unacted'] ?? 0 }}</strong></span>
+                      <span>Yesterday<strong>{{ $statusCounts['yesterday']['unacted'] ?? 0 }}</strong></span>
+                      <span>Older<strong>{{ $statusCounts['old_transactions']['unacted'] ?? 0 }}</strong></span>
                   </div>
               </div>
           </div>
@@ -26,11 +26,11 @@
               <div class="cmd-stat-icon"><i class="fas fa-truck"></i></div>
               <div class="flex-grow-1 text-center">
                   <div class="cmd-stat-label">Dispatched Requests</div>
-                  <div class="cmd-stat-value">{{ $change_meter_status_count['total']['dispatched'] ?? 0 }}</div>
+                  <div class="cmd-stat-value">{{ $statusCounts['total']['dispatched'] ?? 0 }}</div>
                   <div class="cmd-stat-breakdown justify-content-between">
-                      <span>Today<strong>{{ $change_meter_status_count['today']['dispatched'] ?? 0 }}</strong></span>
-                      <span>Yesterday<strong>{{ $change_meter_status_count['yesterday']['dispatched'] ?? 0 }}</strong></span>
-                      <span>Older<strong>{{ $change_meter_status_count['old_transactions']['dispatched'] ?? 0 }}</strong></span>
+                      <span>Today<strong>{{ $statusCounts['today']['dispatched'] ?? 0 }}</strong></span>
+                      <span>Yesterday<strong>{{ $statusCounts['yesterday']['dispatched'] ?? 0 }}</strong></span>
+                      <span>Older<strong>{{ $statusCounts['old_transactions']['dispatched'] ?? 0 }}</strong></span>
                   </div>
               </div>
           </div>
@@ -42,11 +42,11 @@
               <div class="cmd-stat-icon"><i class="fas fa-exclamation-circle"></i></div>
               <div class="flex-grow-1 text-center">
                   <div class="cmd-stat-label">Acted &ndash; Not Completed</div>
-                  <div class="cmd-stat-value">{{ $change_meter_status_count['total']['acted_not_completed'] ?? 0 }}</div>
+                  <div class="cmd-stat-value">{{ $statusCounts['total']['acted_not_completed'] ?? 0 }}</div>
                   <div class="cmd-stat-breakdown justify-content-between">
-                      <span>Today<strong>{{ $change_meter_status_count['today']['acted_not_completed'] ?? 0 }}</strong></span>
-                      <span>Yesterday<strong>{{ $change_meter_status_count['yesterday']['acted_not_completed'] ?? 0 }}</strong></span>
-                      <span>Older<strong>{{ $change_meter_status_count['old_transactions']['acted_not_completed'] ?? 0 }}</strong></span>
+                      <span>Today<strong>{{ $statusCounts['today']['acted_not_completed'] ?? 0 }}</strong></span>
+                      <span>Yesterday<strong>{{ $statusCounts['yesterday']['acted_not_completed'] ?? 0 }}</strong></span>
+                      <span>Older<strong>{{ $statusCounts['old_transactions']['acted_not_completed'] ?? 0 }}</strong></span>
                   </div>
               </div>
           </div>
@@ -58,11 +58,11 @@
               <div class="cmd-stat-icon"><i class="fas fa-check-circle"></i></div>
               <div class="flex-grow-1 text-center">
                   <div class="cmd-stat-label">Acted &ndash; Completed</div>
-                  <div class="cmd-stat-value">{{ $change_meter_status_count['total']['acted_completed'] ?? 0 }}</div>
+                  <div class="cmd-stat-value">{{ $statusCounts['total']['acted_completed'] ?? 0 }}</div>
                   <div class="cmd-stat-breakdown justify-content-between">
-                      <span>Today<strong>{{ $change_meter_status_count['today']['acted_completed'] ?? 0 }}</strong></span>
-                      <span>Yesterday<strong>{{ $change_meter_status_count['yesterday']['acted_completed'] ?? 0 }}</strong></span>
-                      <span>Older<strong>{{ $change_meter_status_count['old_transactions']['acted_completed'] ?? 0 }}</strong></span>
+                      <span>Today<strong>{{ $statusCounts['today']['acted_completed'] ?? 0 }}</strong></span>
+                      <span>Yesterday<strong>{{ $statusCounts['yesterday']['acted_completed'] ?? 0 }}</strong></span>
+                      <span>Older<strong>{{ $statusCounts['old_transactions']['acted_completed'] ?? 0 }}</strong></span>
                   </div>
               </div>
           </div>
@@ -109,69 +109,69 @@
 
   <!-- Results -->
   <div class="row" id="show_data">
-  @foreach ($cm_requests as $key => $cm_request)
+  @foreach ($changeMeterRequests as $changeMeterRequest)
     @php
       // Same mapping as the original top-strip color: 3 = dispatched (warning),
       // 1 or 2 = acted (success), otherwise unacted (danger).
-      $cmAccentClass = $cm_request->status == 3 ? 'warning' : (($cm_request->status == 2) ? 'success' : ($cm_request->status == 1 ? 'danger' : 'primary'));
+      $cmAccentClass = $changeMeterRequest->status == 3 ? 'warning' : (($changeMeterRequest->status == 2) ? 'success' : ($changeMeterRequest->status == 1 ? 'danger' : 'primary'));
     @endphp
     <div class="col-xl-4 col-md-6 mb-4">
       <div class="cmd-request-card cmd-request-card--{{ $cmAccentClass }}">
         <div class="cmd-request-head">
           <div>
-            @if($cm_request->status == null || $cm_request->status == 3)
+            @if($changeMeterRequest->status == null || $changeMeterRequest->status == 3)
               <div class="dropdown">
                 <button class="btn btn-secondary btn-sm dropdown-toggle" type="button" id="dropdownMenuButton1" data-bs-toggle="dropdown" aria-expanded="false">
                   Action
                 </button>
                 <ul class="dropdown-menu" aria-labelledby="dropdownMenuButton1">
-                  <li><a class="dropdown-item" href="{{ route('viewCM', $cm_request->id) }}"><i class="fa fa-eye"></i> View</a></li>
+                  <li><a class="dropdown-item" href="{{ route('viewCM', $changeMeterRequest->id) }}"><i class="fa fa-eye"></i> View</a></li>
                   @can('change-meter-request-edit')
-                    @if($cm_request->status == null && $cm_request->new_meter_no == null)
-                      <li><a class="dropdown-item" href="{{ route('editCM',$cm_request->id) }}"><i class="fa fa-pencil"></i> Update</a></li>
+                    @if($changeMeterRequest->status == null && $changeMeterRequest->new_meter_no == null)
+                      <li><a class="dropdown-item" href="{{ route('editCM',$changeMeterRequest->id) }}"><i class="fa fa-pencil"></i> Update</a></li>
                     @endif
                   @endcan
 
-                  <li><a class="dropdown-item" href="{{route('printChangeMeterRequest',$cm_request->id)}}" target="_blank"><i class="fa fa-print"></i> Print</a></li>
+                  <li><a class="dropdown-item" href="{{route('printChangeMeterRequest',$changeMeterRequest->id)}}" target="_blank"><i class="fa fa-print"></i> Print</a></li>
 
-                    @if($cm_request->status == 3)
+                    @if($changeMeterRequest->status == 3)
                       @can('change-meter-request-dispatch')
-                      <li><a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#transferRequestModal" data-sco="{{$cm_request->control_no}}" data-id="{{$cm_request->id}}" data-crew-id="{{$cm_request->crew}}"><i class="fa fa-shuffle"></i>&nbsp; Transfer Request</a></li>
+                      <li><a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#transferRequestModal" data-sco="{{$changeMeterRequest->control_no}}" data-id="{{$changeMeterRequest->id}}" data-crew-id="{{$changeMeterRequest->crew}}"><i class="fa fa-shuffle"></i>&nbsp; Transfer Request</a></li>
                       @endcan
                       @can('change-meter-request-post')
-                      <li><a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#meterPostingModal" data-assign-meter="{{ $cm_request->assignedMeter }}" data-name="{{$cm_request->last_name.', '.$cm_request->first_name}}" data-sco="{{$cm_request->control_no}}" data-id="{{$cm_request->id}}" data-process-date="{{ date('F d, Y', strtotime($cm_request->created_at)) }}"><i class="fa fa-clipboard-check"></i>&nbsp; Meter Posting</a></li>
+                      <li><a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#meterPostingModal" data-assign-meter="{{ $changeMeterRequest->assignedMeter }}" data-name="{{$changeMeterRequest->last_name.', '.$changeMeterRequest->first_name}}" data-sco="{{$changeMeterRequest->control_no}}" data-id="{{$changeMeterRequest->id}}" data-process-date="{{ date('F d, Y', strtotime($changeMeterRequest->created_at)) }}"><i class="fa fa-clipboard-check"></i>&nbsp; Meter Posting</a></li>
                       @endcan
                     @endif
 
                     @can('change-meter-request-dispatch')
-                      @if($cm_request->status == null && $cm_request->kwh_meter_request_id != null && $cm_request->new_meter_no != null)
+                      @if($changeMeterRequest->status == null && $changeMeterRequest->kwh_meter_request_id != null && $changeMeterRequest->new_meter_no != null)
                         <li><a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#dispatchingModal"
-                          data-dispatch-sco="{{$cm_request->control_no}}"
-                          data-dispatch-id="{{$cm_request->id}}"
-                          data-dispatch-name="{{$cm_request->last_name.', '.$cm_request->first_name}}"
-                          data-dispatch-address="{{$cm_request->address}}"
-                          data-dispatch-kwhMeterControlNo="{{$cm_request->kwhMeterRequest->control_no}}"
-                          data-dispatch-kwhMeterType="{{$cm_request->kwhMeterRequest->meterType->meter_code ?? ''}}"
-                          data-dispatch-serial="{{$cm_request->new_meter_no}}"><i class="fa fa-truck"></i>&nbsp; Dispatch</a></li>
+                          data-dispatch-sco="{{$changeMeterRequest->control_no}}"
+                          data-dispatch-id="{{$changeMeterRequest->id}}"
+                          data-dispatch-name="{{$changeMeterRequest->last_name.', '.$changeMeterRequest->first_name}}"
+                          data-dispatch-address="{{$changeMeterRequest->address}}"
+                          data-dispatch-kwhMeterControlNo="{{$changeMeterRequest->kwhMeterRequest->control_no}}"
+                          data-dispatch-kwhMeterType="{{$changeMeterRequest->kwhMeterRequest->meterType->meter_code ?? ''}}"
+                          data-dispatch-serial="{{$changeMeterRequest->new_meter_no}}"><i class="fa fa-truck"></i>&nbsp; Dispatch</a></li>
                       @endif
                     @endcan
                     @can('change-meter-request-assign')
-                      @if($cm_request->status == null && $cm_request->kwh_meter_request_id != null && $cm_request->new_meter_no == null)
+                      @if($changeMeterRequest->status == null && $changeMeterRequest->kwh_meter_request_id != null && $changeMeterRequest->new_meter_no == null)
                         <li><a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#assigningModal"
-                          data-sco="{{$cm_request->control_no}}"
-                          data-id="{{$cm_request->id}}"
-                          data-name="{{$cm_request->last_name.', '.$cm_request->first_name}}"
-                          data-address="{{$cm_request->address}}"
-                          data-kwhMeterControlNo="{{$cm_request->kwhMeterRequest->control_no}}"
-                          data-kwhMeterType="{{$cm_request->kwhMeterRequest->meterType->meter_code ?? ''}}"
-                          data-kwhMeterId="{{$cm_request->kwh_meter_request_id}}" ><i class="fa fa-tasks"></i>&nbsp; Assign Meter</a></li>
+                          data-sco="{{$changeMeterRequest->control_no}}"
+                          data-id="{{$changeMeterRequest->id}}"
+                          data-name="{{$changeMeterRequest->last_name.', '.$changeMeterRequest->first_name}}"
+                          data-address="{{$changeMeterRequest->address}}"
+                          data-kwhMeterControlNo="{{$changeMeterRequest->kwhMeterRequest->control_no}}"
+                          data-kwhMeterType="{{$changeMeterRequest->kwhMeterRequest->meterType->meter_code ?? ''}}"
+                          data-kwhMeterId="{{$changeMeterRequest->kwh_meter_request_id}}" ><i class="fa fa-tasks"></i>&nbsp; Assign Meter</a></li>
                       @endif
                     @endcan
 
                   @can('change-meter-request-delete')
-                    @if($cm_request->status == null)
+                    @if($changeMeterRequest->status == null)
                       <li>
-                        <form method="POST" action="{{ route('deleteCM', $cm_request->id) }}" data-delete-confirmation="Change Meter Request" data-record-name="{{ $cm_request->control_no }}">
+                        <form method="POST" action="{{ route('deleteCM', $changeMeterRequest->id) }}" data-delete-confirmation="Change Meter Request" data-record-name="{{ $changeMeterRequest->control_no }}">
                           @csrf
                           @method('DELETE')
                           <button type="submit" class="dropdown-item"><i class="fa fa-trash"></i> Delete</button>
@@ -182,37 +182,36 @@
                 </ul>
               </div>
             @else
-              <a href="{{ route('viewCM', $cm_request->id) }}" type="submit" target="_blank" class="btn btn-info btn-sm"><i class="fa fa-eye"></i></a>
+              <a href="{{ route('viewCM', $changeMeterRequest->id) }}" type="submit" target="_blank" class="btn btn-info btn-sm"><i class="fa fa-eye"></i></a>
             @endif
           </div>
-          <span class="badge cmd-badge rounded-pill cmd-badge--{{$cm_request->status == null ? 'primary' : ($cm_request->status == 2 ? 'success' : ($cm_request->status == 1 ? 'danger' : 'warning')) }} p-2">{{$cm_request->status == 1 ? 'ACTED - NOT COMPLETED' : ($cm_request->status == 2 ? 'ACTED - COMPLETED' : ($cm_request->status == 3 ? 'DISPATCHED' : 'UNACTED')) }}</span>
-          {{-- <p class="badge rounded-pill bg-{{ $cmAccentClass }}{{ $cmAccentClass === 'warning' ? ' text-dark' : '' }} p-2 mb-0">{{ $cm_request->status == 1 || $cm_request->status == 2 ? 'Acted' : ($cm_request->status == 3 ? 'Dispatched' : 'Unacted')}}</p> --}}
+          <span class="badge cmd-badge rounded-pill cmd-badge--{{$changeMeterRequest->status == null ? 'primary' : ($changeMeterRequest->status == 2 ? 'success' : ($changeMeterRequest->status == 1 ? 'danger' : 'warning')) }} p-2">{{$changeMeterRequest->status == 1 ? 'ACTED - NOT COMPLETED' : ($changeMeterRequest->status == 2 ? 'ACTED - COMPLETED' : ($changeMeterRequest->status == 3 ? 'DISPATCHED' : 'UNACTED')) }}</span>
         </div>
         <div class="cmd-request-body">
           <div class="cmd-request-grid">
-            <div class="cmd-request-row"><span class="cmd-label">Control No.</span><span class="cmd-value fw-bold">{{$cm_request->control_no}}</span></div>
-            <div class="cmd-request-row"><span class="cmd-label">Name</span><span class="cmd-value">{{$cm_request->last_name.', '.$cm_request->first_name}}</span></div>
-            <div class="cmd-request-row"><span class="cmd-label">Account</span><span class="cmd-value"><a style="text-decoration: none;" target="_blank" href="{{ route('ledger.search', ['account_no' => $cm_request->account_number]) }}">{{ substr($cm_request->account_number, 0, 2) }}-{{ substr($cm_request->account_number, 2, 4) }}-{{ substr($cm_request->account_number, 6, 4) }}</a></span></div>
-            <div class="cmd-request-row"><span class="cmd-label">Process Date</span><span class="cmd-value">{{ date('F d, Y', strtotime($cm_request->created_at)) }}</span></div>
-            <div class="cmd-request-row"><span class="cmd-label">Area</span><span class="cmd-value">{{ $cm_request->area?->name }}</span></div>
-            <div class="cmd-request-row"><span class="cmd-label">Address</span><span class="cmd-value">{{$cm_request->address}}</span></div>
-            <div class="cmd-request-row"><span class="cmd-label">Consumer Type</span><span class="cmd-value">{{ $cm_request->consumer_type ?? 'Unknown Type'}}</span></div>
-            <div class="cmd-request-row"><span class="cmd-label">Crew</span><span class="cmd-value">{{$cm_request->crew_full_name}}</span></div>
-            <div class="cmd-request-row"><span class="cmd-label">Old Meter No.</span><span class="cmd-value">{{$cm_request->old_meter_no}}</span></div>
-            <div class="cmd-request-row"><span class="cmd-label">New Meter No.</span><span class="cmd-value text-{{$cm_request->new_meter_no ? '' : 'danger'}}">{{$cm_request->new_meter_no ? $cm_request->new_meter_no : "N/A"}}</span></div>
-            <div class="cmd-request-row"><span class="cmd-label">{{ $cm_request->status == 1 ? 'Date Acted' : 'Date Installed'}}</span><span class="cmd-value text-{{$cm_request->date_time_acted ? '' : 'danger'}}">{{ $cm_request->date_time_acted ? date('F d, Y h:i A', strtotime($cm_request->date_time_acted)) : 'N/A' }}</span></div>
-            <div class="cmd-request-row"><span class="cmd-label">Landmark</span><span class="cmd-value">{{$cm_request->location}}</span></div>
-            <div class="cmd-request-row"><span class="cmd-label">Remarks</span><span class="cmd-value">{{$cm_request->remarks}}</span></div>
-            <div class="cmd-request-row"><span class="cmd-label">OR No.</span><span class="cmd-value {{$cm_request->changeMeterRequestTransaction ? 'fw-bold text-success' : ''}}">{{$cm_request->changeMeterRequestTransaction ? $cm_request->changeMeterRequestTransaction->or_no : "None"}}</span></div>
-            <div class="cmd-request-row"><span class="cmd-label">CM Slip:</span><span class="cmd-value {{$cm_request->changeMeterRequestSlips ? 'fw-bold text-danger' : ''}}">{{$cm_request->changeMeterRequestSlips ? $cm_request->changeMeterRequestSlips->control_no : "N/A"}}</span></div>
+            <div class="cmd-request-row"><span class="cmd-label">Control No.</span><span class="cmd-value fw-bold">{{$changeMeterRequest->control_no}}</span></div>
+            <div class="cmd-request-row"><span class="cmd-label">Name</span><span class="cmd-value">{{$changeMeterRequest->last_name.', '.$changeMeterRequest->first_name}}</span></div>
+            <div class="cmd-request-row"><span class="cmd-label">Account</span><span class="cmd-value"><a style="text-decoration: none;" target="_blank" href="{{ route('ledger.search', ['account_no' => $changeMeterRequest->account_number]) }}">{{ substr($changeMeterRequest->account_number, 0, 2) }}-{{ substr($changeMeterRequest->account_number, 2, 4) }}-{{ substr($changeMeterRequest->account_number, 6, 4) }}</a></span></div>
+            <div class="cmd-request-row"><span class="cmd-label">Process Date</span><span class="cmd-value">{{ date('F d, Y', strtotime($changeMeterRequest->created_at)) }}</span></div>
+            <div class="cmd-request-row"><span class="cmd-label">Area</span><span class="cmd-value">{{ $changeMeterRequest->area?->name }}</span></div>
+            <div class="cmd-request-row"><span class="cmd-label">Address</span><span class="cmd-value">{{$changeMeterRequest->address}}</span></div>
+            <div class="cmd-request-row"><span class="cmd-label">Consumer Type</span><span class="cmd-value">{{ $changeMeterRequest->consumer_type ?? 'Unknown Type'}}</span></div>
+            <div class="cmd-request-row"><span class="cmd-label">Crew</span><span class="cmd-value">{{$changeMeterRequest->crew_full_name}}</span></div>
+            <div class="cmd-request-row"><span class="cmd-label">Old Meter No.</span><span class="cmd-value">{{$changeMeterRequest->old_meter_no}}</span></div>
+            <div class="cmd-request-row"><span class="cmd-label">New Meter No.</span><span class="cmd-value text-{{$changeMeterRequest->new_meter_no ? '' : 'danger'}}">{{$changeMeterRequest->new_meter_no ? $changeMeterRequest->new_meter_no : "N/A"}}</span></div>
+            <div class="cmd-request-row"><span class="cmd-label">{{ $changeMeterRequest->status == 1 ? 'Date Acted' : 'Date Installed'}}</span><span class="cmd-value text-{{$changeMeterRequest->date_time_acted ? '' : 'danger'}}">{{ $changeMeterRequest->date_time_acted ? date('F d, Y h:i A', strtotime($changeMeterRequest->date_time_acted)) : 'N/A' }}</span></div>
+            <div class="cmd-request-row"><span class="cmd-label">Landmark</span><span class="cmd-value">{{$changeMeterRequest->location}}</span></div>
+            <div class="cmd-request-row"><span class="cmd-label">Remarks</span><span class="cmd-value">{{$changeMeterRequest->remarks}}</span></div>
+            <div class="cmd-request-row"><span class="cmd-label">OR No.</span><span class="cmd-value {{$changeMeterRequest->changeMeterRequestTransaction ? 'fw-bold text-success' : ''}}">{{$changeMeterRequest->changeMeterRequestTransaction ? $changeMeterRequest->changeMeterRequestTransaction->or_no : "None"}}</span></div>
+            <div class="cmd-request-row"><span class="cmd-label">CM Slip:</span><span class="cmd-value {{$changeMeterRequest->changeMeterRequestSlips ? 'fw-bold text-danger' : ''}}">{{$changeMeterRequest->changeMeterRequestSlips ? $changeMeterRequest->changeMeterRequestSlips->control_no : "N/A"}}</span></div>
           </div>
         </div>
-        <div class="cmd-request-footer">created by: {{$cm_request->created_name}}</div>
+        <div class="cmd-request-footer">created by: {{$changeMeterRequest->created_name}}</div>
       </div>
     </div>
   @endforeach
   </div>
-  <div id="pagination">{{ $cm_requests->links() }}</div>
+  <div id="pagination">{{ $changeMeterRequests->links() }}</div>
 
   @include('service_connect_order.change_meter.meter_posting')
   @include('service_connect_order.change_meter.dispatch')
@@ -409,7 +408,6 @@
           },
           success: function(response) {
               let options = '<option value="">Select Serial Number</option>';
-              // console.log('Response from server:', response);
               if (response.success && response.data.length > 0) {
                   response.data.forEach(function(meter) {
                       options += `<option value="${meter.id}">${meter.serial_number}</option>`;
@@ -599,7 +597,6 @@
             $('#error_erc_seal').html('<label class="text-success">ERC Seal No. Available</label>');
             $('#erc_seal').removeClass('is-invalid');
             $('#erc_seal').addClass('is-valid');
-            // $('#submit_meter_posting').attr('disabled', false);
             var hasInvalidField = false;
             meter_details.forEach(function(input) {
                 if (input.classList.contains('is-invalid')) {

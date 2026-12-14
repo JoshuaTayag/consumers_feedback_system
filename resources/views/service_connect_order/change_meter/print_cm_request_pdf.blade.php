@@ -147,36 +147,7 @@
   </style>
 </head>
 <body>
-  {{-- <header>
-    <img src="{{ public_path('images/logo.png') }}" alt="" class="img-logo">
-    <img src="{{ public_path('images/iso.png') }}" alt="" class="img-iso">
-    <h2 class="heading">LEYTE V ELECTRIC COOPERATIVE, INC.</h2>
-    <p class="sub-heading">
-      (LEYECO V)<br>
-      Brgy. San Pablo, Ormoc City, Leyte
-    </p>
-  </header> --}}
 
-    {{-- <div class="header">
-        <div class="header-left">
-            <h1>LEYTE V ELECTRIC COOPERATIVE, INC.</h1>
-            <p>Brgy. San Pablo, Ormoc City, Leyte<br>
-            Telephone Nos.: PLDT: (053) 839-3920 to 3921 / Globe: (053) 561-4466<br>
-            Cellular Phone Nos. Calls Only: Smart: 0998-964-3804; Globe: 0917-836-3895<br>
-            Website: www.leyeco-v.com.ph    eMail Address: info@leyeco-v.com.ph</p>
-        </div>
-        <div class="header-right">
-            <p>ISO 9001<br>Quality Management<br>Certified</p>
-        </div>
-    </div>
-    <div class="info">
-        <div>Document No.: FM-MSD-012</div>
-        <div>Revision No.: 001</div>
-        <div>Effectivity Date:</div>
-    </div>
-    <div class="title">
-        Request for Change Meter
-    </div> --}}
     <table class="new-header">
       <tbody>
         <tr>
@@ -210,30 +181,30 @@
 
     <table class="styled-table" style="font-size: 14px; width: 100%; padding-top: 25px; padding-bottom: 0px;">
       <tbody>
-        <tr><td>Control No. : {{$data->control_no}}</td></tr>
+        <tr><td>Control No. : {{$changeMeterRequest->control_no}}</td></tr>
         <tr>
-          <td>Account #: {{ substr($data->account_number, 0, 2) }}-{{ substr($data->account_number, 2, 4) }}-{{ substr($data->account_number, 6, 4) }}</td>
-          <td>Old Meter #: {{$data->old_meter_no}}</td>
+          <td>Account #: {{ substr($changeMeterRequest->account_number, 0, 2) }}-{{ substr($changeMeterRequest->account_number, 2, 4) }}-{{ substr($changeMeterRequest->account_number, 6, 4) }}</td>
+          <td>Old Meter #: {{$changeMeterRequest->old_meter_no}}</td>
         </tr>
         <tr>
-          <td>Name: {{$data->last_name.', '.$data->first_name}}</td>
-          <td>C/O: {{$data->care_of}}</td>
+          <td>Name: {{$changeMeterRequest->last_name.', '.$changeMeterRequest->first_name}}</td>
+          <td>C/O: {{$changeMeterRequest->care_of}}</td>
         </tr>
-        <tr><td>Contact #: {{$data->contact_no}}</td></tr>
+        <tr><td>Contact #: {{$changeMeterRequest->contact_no}}</td></tr>
         <tr>
-          <td>Address: {{$data->sitio.', '.$data->barangay->barangay_name.', '.$data->municipality->municipality_name}}</td>
-          <td>Latitude: {{$data->latitude}}</td>
-        </tr>
-        <tr>
-          <td>Consumer Type: {{ $data->consumer_type ?? 'Unknown Type'}}</td>
-          <td>Longtitude: {{$data->longitude}}</td>
+          <td>Address: {{$changeMeterRequest->sitio.', '.$changeMeterRequest->barangay->barangay_name.', '.$changeMeterRequest->municipality->municipality_name}}</td>
+          <td>Latitude: {{$changeMeterRequest->latitude}}</td>
         </tr>
         <tr>
-          <td>Meter OR #: {{$data->meter_or_number }}</td>
-          <td>Total Amount: PHP {{ number_format($data->cmr_fees->sum('amount'), 2) }}</td>
+          <td>Consumer Type: {{ $changeMeterRequest->consumer_type ?? 'Unknown Type'}}</td>
+          <td>Longtitude: {{$changeMeterRequest->longitude}}</td>
         </tr>
-        <tr><td>Remarks: {{$data->remarks}}</td></tr>
-        <tr><td>Reference/Landmark: {{$data->location}}</td></tr>
+        <tr>
+          <td>Meter OR #: {{$changeMeterRequest->meter_or_number }}</td>
+          <td>Total Amount: PHP {{ number_format($changeMeterRequest->cmr_fees->sum('amount'), 2) }}</td>
+        </tr>
+        <tr><td>Remarks: {{$changeMeterRequest->remarks}}</td></tr>
+        <tr><td>Reference/Landmark: {{$changeMeterRequest->location}}</td></tr>
       </tbody>
     </table>
 
@@ -265,7 +236,7 @@
 
     <table class="styled-table" style="font-size: 14px; width: 100%; padding-top: 25px; padding-bottom: 0px;">
       <tbody>
-        <tr><td>Crew: {{$data->changeMeterRequestCrew ? $data->changeMeterRequestCrew->last_name.', '.$data->changeMeterRequestCrew->first_name : null}}</td></tr>
+        <tr><td>Crew: {{$changeMeterRequest->changeMeterRequestCrew ? $changeMeterRequest->changeMeterRequestCrew->last_name.', '.$changeMeterRequest->changeMeterRequestCrew->first_name : null}}</td></tr>
         <tr>
           <td>Action Taken:</td>
           <td>( ) Acted</td>
@@ -276,18 +247,18 @@
     </table>
     <table class="styled-table" style="font-size: 14px; width: 100%; padding-top: 0px; padding-bottom: 10px;">
       <tbody>
-        <tr><td>Remarks: {{$data->Remarks}}</td></tr>
-        <tr><td>Last Reading: {{$data->LastRdg}}</td></tr>
+        <tr><td>Remarks: {{$changeMeterRequest->Remarks}}</td></tr>
+        <tr><td>Last Reading: {{$changeMeterRequest->LastRdg}}</td></tr>
         <tr>
-          <td>New Meter #: {{$data->new_meter_no}}</td>
-          <td>LEYECO V Seal #: {{$data->SealNo}}</td>
-          <td>ERC Seal #: {{$data->{'ERC Seal#'} }}</td>
+          <td>New Meter #: {{$changeMeterRequest->new_meter_no}}</td>
+          <td>LEYECO V Seal #: {{$changeMeterRequest->SealNo}}</td>
+          <td>ERC Seal #: {{$changeMeterRequest->{'ERC Seal#'} }}</td>
         </tr>
         <tr>
-          <td>Date Installed: {{$data->{'Date Installed'} ? date('F d, Y', strtotime($data->{'Date Installed'})) : ''}}</td>
-          <td>Time: {{$data->KvaType}}</td>
+          <td>Date Installed: {{$changeMeterRequest->{'Date Installed'} ? date('F d, Y', strtotime($changeMeterRequest->{'Date Installed'})) : ''}}</td>
+          <td>Time: {{$changeMeterRequest->KvaType}}</td>
         </tr>
-        <tr><td>Kwh meter damage/cause: {{$data->Ownership }}</td></tr>
+        <tr><td>Kwh meter damage/cause: {{$changeMeterRequest->Ownership }}</td></tr>
       </tbody>
     </table>
     <hr class="black">

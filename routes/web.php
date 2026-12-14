@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ChangeMeter;
 use App\Http\Controllers\DataManagement\AreaController;
 use App\Http\Controllers\DataManagement\BarangayController;
 use App\Http\Controllers\DataManagement\FeederController;
@@ -110,33 +111,35 @@ Route::group(['middleware' => 'auth'], function () {
 
   // roles and permissions
   Route::resource('service-connect-order', App\Http\Controllers\ServiceConnectOrder\ServiceConnectOrderController::class)->only('index');
-  Route::get('change-meter-request-index', [App\Http\Controllers\ChangeMeterRequestController::class, 'index'])->name('indexCM');
-  Route::get('change-meter-request-create', [App\Http\Controllers\ChangeMeterRequestController::class, 'create'])->name('createCM');
-  Route::post('change-meter-request-store', [App\Http\Controllers\ChangeMeterRequestController::class, 'store'])->name('storeCM');
-  Route::get('change-meter-request-edit/{id}', [App\Http\Controllers\ChangeMeterRequestController::class, 'edit'])->name('editCM');
-  Route::put('change-meter-request-update/{id}', [App\Http\Controllers\ChangeMeterRequestController::class, 'update'])->name('updateCM');
-  Route::post('change-meter-request-posting', [App\Http\Controllers\ChangeMeterRequestController::class, 'meterPosting'])->name('meterPostingCM');
-  Route::post('change-meter-request-dispatching', [App\Http\Controllers\ChangeMeterRequestController::class, 'cmDispatched'])->name('cmDispatching');
-  Route::post('change-meter-request-assign-meter', [App\Http\Controllers\ChangeMeterRequestController::class, 'cmAssignMeter'])->name('cmAssignMeter');
-  Route::put('change-meter-request-reset-status/{id}', [App\Http\Controllers\ChangeMeterRequestController::class, 'resetStatus'])->name('service_connect_order.change_meter.reset_status');
-  Route::post('change-meter-request-transfer-dispatching', [App\Http\Controllers\ChangeMeterRequestController::class, 'cmTransferOfDispatching'])->name('cmTransferOfDispatching');
-  Route::post('validate-meter-no', [App\Http\Controllers\ChangeMeterRequestController::class, 'validateMeterPosting'])->name('validateMeterPosting');
-  Route::get('pdf-sco-cm/{id}', [App\Http\Controllers\ChangeMeterRequestController::class, 'printChangeMeterRequest'])->name('printChangeMeterRequest');
-  Route::get('change-meter-request/search', [App\Http\Controllers\ChangeMeterRequestController::class, 'search'])->name('cm.search');
-  Route::delete('change-meter-request/{id}', [App\Http\Controllers\ChangeMeterRequestController::class, 'destroy'])->name('deleteCM');
-  Route::get('change-meter-request-view/{id}', [App\Http\Controllers\ChangeMeterRequestController::class, 'view'])->name('viewCM');
-  Route::get('change-meter-request-report', [App\Http\Controllers\ChangeMeterRequestController::class, 'viewReport'])->name('viewReport');
-  Route::get('change-meter-request-report/pdf', [App\Http\Controllers\ChangeMeterRequestController::class, 'generateReport'])->name('generateReport');
-  Route::get('cm-fetch-accounts-records', [App\Http\Controllers\ChangeMeterRequestController::class, 'getAccountDetails'])->name('cmFetchAccounts');
-  Route::get('change-meter-request-audit-logs/{id}', [App\Http\Controllers\ChangeMeterRequestController::class, 'getAuditLogs'])->name('cmAuditLogs');
-  Route::get('change-meter-request-export-audit-logs/{id}', [App\Http\Controllers\ChangeMeterRequestController::class, 'exportAuditLogs'])->name('cmExportAuditLogs');
+  // change meter requests
+  Route::get('change-meter-request-index', [ChangeMeter\ChangeMeterRequestController::class, 'index'])->name('indexCM');
+  Route::get('change-meter-request/search', [ChangeMeter\ChangeMeterRequestController::class, 'index'])->name('cm.search');
+  Route::get('change-meter-request-create', [ChangeMeter\ChangeMeterRequestController::class, 'create'])->name('createCM');
+  Route::post('change-meter-request-store', [ChangeMeter\ChangeMeterRequestController::class, 'store'])->name('storeCM');
+  Route::get('change-meter-request-edit/{id}', [ChangeMeter\ChangeMeterRequestController::class, 'edit'])->name('editCM');
+  Route::put('change-meter-request-update/{id}', [ChangeMeter\ChangeMeterRequestController::class, 'update'])->name('updateCM');
+  Route::delete('change-meter-request/{id}', [ChangeMeter\ChangeMeterRequestController::class, 'destroy'])->name('deleteCM');
+  Route::get('change-meter-request-view/{id}', [ChangeMeter\ChangeMeterRequestController::class, 'view'])->name('viewCM');
+  Route::get('pdf-sco-cm/{id}', [ChangeMeter\ChangeMeterRequestController::class, 'print'])->name('printChangeMeterRequest');
+  Route::resource('change-meter-request', ChangeMeter\ChangeMeterRequestController::class)->only(['index', 'show']);
 
-  // AJAX routes for auto-fill functionality
-  Route::get('kwh-meter-request-details', [App\Http\Controllers\ChangeMeterRequestController::class, 'getKwhMeterRequestDetails'])->name('kwhMeterRequestDetails');
-  Route::get('kwh-meter-serial-numbers', [App\Http\Controllers\ChangeMeterRequestController::class, 'getKwhMeterSerialNumbers'])->name('kwhMeterSerialNumbers');
-  Route::get('meter-seal-details', [App\Http\Controllers\ChangeMeterRequestController::class, 'getMeterSealDetails'])->name('meterSealDetails');
+  Route::post('change-meter-request-assign-meter', [ChangeMeter\ChangeMeterRequestActionController::class, 'assignMeter'])->name('cmAssignMeter');
+  Route::post('change-meter-request-dispatching', [ChangeMeter\ChangeMeterRequestActionController::class, 'dispatchToCrew'])->name('cmDispatching');
+  Route::post('change-meter-request-transfer-dispatching', [ChangeMeter\ChangeMeterRequestActionController::class, 'transfer'])->name('cmTransferOfDispatching');
+  Route::post('change-meter-request-posting', [ChangeMeter\ChangeMeterRequestActionController::class, 'post'])->name('meterPostingCM');
+  Route::put('change-meter-request-reset-status/{id}', [ChangeMeter\ChangeMeterRequestActionController::class, 'resetStatus'])->name('service_connect_order.change_meter.reset_status');
 
-  Route::resource('change-meter-request', App\Http\Controllers\ChangeMeterRequestController::class);
+  Route::get('change-meter-request-report', [ChangeMeter\ChangeMeterRequestReportController::class, 'filters'])->name('viewReport');
+  Route::get('change-meter-request-report/pdf', [ChangeMeter\ChangeMeterRequestReportController::class, 'pdf'])->name('generateReport');
+  Route::get('change-meter-request-audit-logs/{id}', [ChangeMeter\ChangeMeterRequestAuditLogController::class, 'index'])->name('cmAuditLogs');
+  Route::get('change-meter-request-export-audit-logs/{id}', [ChangeMeter\ChangeMeterRequestAuditLogController::class, 'export'])->name('cmExportAuditLogs');
+
+  // AJAX lookups for the change meter request forms
+  Route::get('cm-fetch-accounts-records', [ChangeMeter\ChangeMeterLookupController::class, 'accounts'])->name('cmFetchAccounts');
+  Route::get('kwh-meter-request-details', [ChangeMeter\ChangeMeterLookupController::class, 'kwhMeterRequestDetails'])->name('kwhMeterRequestDetails');
+  Route::get('kwh-meter-serial-numbers', [ChangeMeter\ChangeMeterLookupController::class, 'kwhMeterSerialNumbers'])->name('kwhMeterSerialNumbers');
+  Route::get('meter-seal-details', [ChangeMeter\ChangeMeterLookupController::class, 'meterSealDetails'])->name('meterSealDetails');
+  Route::post('validate-meter-no', [ChangeMeter\ChangeMeterLookupController::class, 'checkPostingDuplicates'])->name('validateMeterPosting');
   Route::resource('change-meter-contractor', App\Http\Controllers\ChangeMeter\ChangeMeterContractorController::class)->except('show');
   Route::resource('change-meter-lead-contractor', App\Http\Controllers\ChangeMeter\ChangeMeterLeadContractorController::class)->except('show');
 

@@ -232,25 +232,25 @@
         </tr>
       </thead>
       <tbody>
-          @foreach($datas as $index => $data)
+          @foreach($changeMeterRequests as $index => $changeMeterRequest)
           <tr>
             <td>{{ $loop->iteration }}</td>
-            <td>{{$data->control_no}}</td>
-            <td>{{$data->last_name.', '.$data->first_name}}</td>
-            <td>{{$data->sitio.', '.$data->barangay->barangay_name.', '. $data->municipality->municipality_name}}</td>
-            <td>{{ substr($data->account_number, 0, 2) }}-{{ substr($data->account_number, 2, 4) }}-{{ substr($data->account_number, 6, 4) }}</td>
-            <td>{{$data->old_meter_no}}</td>
-            <td>{{$data->last_reading}}</td>
-            <td>{{$data->new_meter_no}}</td>
-            <td>{{$data->assignedMeter ? $data->assignedMeter->erc_seal_number : 'N/A'}}</td>
-            <td>{{$data->assignedMeter ? $data->assignedMeter->leyeco_seal_number : 'N/A'}}</td>
-            <td>{{$data->postedMeterHistory ? $data->postedMeterHistory->date_installed : 'N/A'}}</td>
+            <td>{{$changeMeterRequest->control_no}}</td>
+            <td>{{$changeMeterRequest->last_name.', '.$changeMeterRequest->first_name}}</td>
+            <td>{{$changeMeterRequest->sitio.', '.$changeMeterRequest->barangay->barangay_name.', '. $changeMeterRequest->municipality->municipality_name}}</td>
+            <td>{{ substr($changeMeterRequest->account_number, 0, 2) }}-{{ substr($changeMeterRequest->account_number, 2, 4) }}-{{ substr($changeMeterRequest->account_number, 6, 4) }}</td>
+            <td>{{$changeMeterRequest->old_meter_no}}</td>
+            <td>{{$changeMeterRequest->last_reading}}</td>
+            <td>{{$changeMeterRequest->new_meter_no}}</td>
+            <td>{{$changeMeterRequest->assignedMeter ? $changeMeterRequest->assignedMeter->erc_seal_number : 'N/A'}}</td>
+            <td>{{$changeMeterRequest->assignedMeter ? $changeMeterRequest->assignedMeter->leyeco_seal_number : 'N/A'}}</td>
+            <td>{{$changeMeterRequest->postedMeterHistory ? $changeMeterRequest->postedMeterHistory->date_installed : 'N/A'}}</td>
             <td class="signature-cell">
-              @if(isset($signatures[$data->id]) && $signatures[$data->id]->isNotEmpty())
+              @if(isset($signaturesByRequest[$changeMeterRequest->id]) && $signaturesByRequest[$changeMeterRequest->id]->isNotEmpty())
                 @php
                   // Find consumer signature first, or use the first available signature
                   $displaySignature = null;
-                  foreach($signatures[$data->id] as $signature) {
+                  foreach($signaturesByRequest[$changeMeterRequest->id] as $signature) {
                     if(isset($signature['signature_type']) && $signature['signature_type'] === 'consumer' && !empty($signature['signature_data'])) {
                       $displaySignature = $signature;
                       break;
@@ -258,7 +258,7 @@
                   }
                   // If no consumer signature, use first available
                   if(!$displaySignature) {
-                    foreach($signatures[$data->id] as $signature) {
+                    foreach($signaturesByRequest[$changeMeterRequest->id] as $signature) {
                       if(!empty($signature['signature_data'])) {
                         $displaySignature = $signature;
                         break;
@@ -307,13 +307,11 @@
           </tr>
           <tr>
                 <td class="signature-image">
-                    <img src="{{ public_path($contractor->signature_path) }}"
-                        alt="Signature"
-                        class="img-signature">
+                    @include('service_connect_order.change_meter.partials.report_signature_image', ['signaturePath' => $contractor?->signature_path])
                 </td>
             </tr>
           <tr>
-            <th class="signature-name">&nbsp;&nbsp;{{ $contractor->contractor_team_leader_full_name }}&nbsp;&nbsp;</th>
+            <th class="signature-name">&nbsp;&nbsp;{{ $contractor?->contractor_team_leader_full_name ?? '_________________________' }}&nbsp;&nbsp;</th>
           </tr>
           <tr>
             <th class="signature-position">Contractor</th>
@@ -337,51 +335,45 @@
             <!-- Signatures -->
             <tr>
                 <td class="signature-image">
-                    <img src="{{ public_path($checkedBy->signature_path) }}"
-                        alt="Signature"
-                        class="img-signature">
+                    @include('service_connect_order.change_meter.partials.report_signature_image', ['signaturePath' => $checkedBy?->signature_path])
                 </td>
 
                 <td class="signature-image">
-                    <img src="{{ public_path($notedBy->signature_path) }}"
-                        alt="Signature"
-                        class="img-signature">
+                    @include('service_connect_order.change_meter.partials.report_signature_image', ['signaturePath' => $notedBy?->signature_path])
                 </td>
 
                 <td class="signature-image">
-                    <img src="{{ public_path($approvedBy->signature_path) }}"
-                        alt="Signature"
-                        class="img-signature">
+                    @include('service_connect_order.change_meter.partials.report_signature_image', ['signaturePath' => $approvedBy?->signature_path])
                 </td>
             </tr>
 
             <!-- Names -->
             <tr>
                 <td class="signature-name">
-                    {{ $checkedBy->full_name }}
+                    {{ $checkedBy?->full_name ?? '_________________________' }}
                 </td>
 
                 <td class="signature-name">
-                    {{ $notedBy->full_name }}
+                    {{ $notedBy?->full_name ?? '_________________________' }}
                 </td>
 
                 <td class="signature-name">
-                    {{ $approvedBy->full_name }}
+                    {{ $approvedBy?->full_name ?? '_________________________' }}
                 </td>
             </tr>
 
             <!-- Position -->
             <tr>
                 <td class="signature-position">
-                    {{ $checkedBy->position }}
+                    {{ $checkedBy?->position }}
                 </td>
 
                 <td class="signature-position">
-                    {{ $notedBy->position }}
+                    {{ $notedBy?->position }}
                 </td>
 
                 <td class="signature-position">
-                    {{ $approvedBy->position }}
+                    {{ $approvedBy?->position }}
                 </td>
             </tr>
 

@@ -3,16 +3,16 @@
 @section('content')
   @php
     $consumerTypes = collect(Config::get('constants.consumer_types'));
-    $consumerType = $consumerTypes->firstWhere('id', $cm_request->consumer_type);
+    $consumerType = $consumerTypes->firstWhere('id', $changeMeterRequest->consumer_type);
 
     // Determine the current lifecycle stage for the breadcrumb stepper
-    if ($cm_request->status == 2) {
+    if ($changeMeterRequest->status == 2) {
         $cmStageIndex = 4; // Completed
-    } elseif ($cm_request->status == 1) {
+    } elseif ($changeMeterRequest->status == 1) {
         $cmStageIndex = 3; // Post
-    } elseif ($cm_request->status == 3) {
+    } elseif ($changeMeterRequest->status == 3) {
         $cmStageIndex = 2; // Dispatch
-    } elseif ($cm_request->new_meter_no) {
+    } elseif ($changeMeterRequest->new_meter_no) {
         $cmStageIndex = 1; // Assign Meter
     } else {
         $cmStageIndex = 0; // Create
@@ -30,7 +30,7 @@
   <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
     <div>
       <h4 class="ui-form-title mb-0"><i class="fas fa-eye me-2"></i>View Change Meter Order</h4>
-      <small class="text-muted">Control No. {{ $cm_request->control_no }}</small>
+      <small class="text-muted">Control No. {{ $changeMeterRequest->control_no }}</small>
     </div>
     <a class="btn btn-sm btn-outline-secondary" href="{{ route('indexCM') }}">
       <i class="fas fa-arrow-left me-1"></i> Back to List
@@ -65,7 +65,7 @@
                       <span class="fs-5 fw-bold">Control #:</span>
                     </div>
                     <div class="col-6">
-                      <span class="fs-5 text-danger">{{$cm_request->control_no}}</span>
+                      <span class="fs-5 text-danger">{{$changeMeterRequest->control_no}}</span>
                     </div>
                   </div>
 
@@ -74,7 +74,7 @@
                       <span class="fs-5 fw-bold">Consumer Name:</span>
                     </div>
                     <div class="col-6">
-                      <span class="fs-5">{{$cm_request->last_name.', '.$cm_request->first_name}}</span>
+                      <span class="fs-5">{{$changeMeterRequest->last_name.', '.$changeMeterRequest->first_name}}</span>
                     </div>
                   </div>
 
@@ -83,7 +83,7 @@
                       <span class="fs-5 fw-bold">Account #:</span>
                     </div>
                     <div class="col-6">
-                      <span class="fs-5">{{ substr($cm_request->account_number, 0, 2) }}-{{ substr($cm_request->account_number, 2, 4) }}-{{ substr($cm_request->account_number, 6, 4) }}</span>
+                      <span class="fs-5">{{ substr($changeMeterRequest->account_number, 0, 2) }}-{{ substr($changeMeterRequest->account_number, 2, 4) }}-{{ substr($changeMeterRequest->account_number, 6, 4) }}</span>
                     </div>
                   </div>
 
@@ -92,7 +92,7 @@
                       <span class="fs-5 fw-bold">Care of:</span>
                     </div>
                     <div class="col-6">
-                      <span class="fs-5">{{$cm_request->care_of ?? 'N/A'}}</span>
+                      <span class="fs-5">{{$changeMeterRequest->care_of ?? 'N/A'}}</span>
                     </div>
                   </div>
 
@@ -101,7 +101,7 @@
                       <span class="fs-5 fw-bold">Area:</span>
                     </div>
                     <div class="col-6">
-                      <span class="fs-5">{{ $cm_request->area?->name }}</span>
+                      <span class="fs-5">{{ $changeMeterRequest->area?->name }}</span>
                     </div>
                   </div>
 
@@ -110,7 +110,7 @@
                       <span class="fs-5 fw-bold">Feeder:</span>
                     </div>
                     <div class="col-6">
-                      <span class="fs-5">{{ $cm_request->feeder?->feeder_name }}</span>
+                      <span class="fs-5">{{ $changeMeterRequest->feeder?->feeder_name }}</span>
                     </div>
                   </div>
 
@@ -119,7 +119,7 @@
                       <span class="fs-5 fw-bold">Contact No.:</span>
                     </div>
                     <div class="col-6">
-                      <span class="fs-5">{{ $cm_request->contact_no }}</span>
+                      <span class="fs-5">{{ $changeMeterRequest->contact_no }}</span>
                     </div>
                   </div>
 
@@ -128,7 +128,7 @@
                       <span class="fs-5 fw-bold">Address:</span>
                     </div>
                     <div class="col-6">
-                      <span class="fs-5">{{$cm_request->sitio.', '.$cm_request->barangay->barangay_name.', '. $cm_request->municipality->municipality_name}}</span>
+                      <span class="fs-5">{{$changeMeterRequest->sitio.', '.$changeMeterRequest->barangay->barangay_name.', '. $changeMeterRequest->municipality->municipality_name}}</span>
                     </div>
                   </div>
 
@@ -146,10 +146,10 @@
                       <span class="fs-5 fw-bold">Application Status:</span>
                     </div>
                     <div class="col-6">
-                      <span class="badge rounded-pill bg-{{$cm_request->status == 1 ? 'danger' : ($cm_request->status == 2 ? 'success' : 'warning text-dark') }} p-2 fs-6">
-                        {{$cm_request->status == 1 ? 'ACTED - NOT COMPLETED' : ($cm_request->status == 2 ? 'ACTED - COMPLETED' : ($cm_request->status == 3 ? 'DISPATCHED' : 'UNACTED')) }}
+                      <span class="badge rounded-pill bg-{{$changeMeterRequest->status == 1 ? 'danger' : ($changeMeterRequest->status == 2 ? 'success' : 'warning text-dark') }} p-2 fs-6">
+                        {{$changeMeterRequest->status == 1 ? 'ACTED - NOT COMPLETED' : ($changeMeterRequest->status == 2 ? 'ACTED - COMPLETED' : ($changeMeterRequest->status == 3 ? 'DISPATCHED' : 'UNACTED')) }}
                       </span>
-                      @if($cm_request->status == 2)
+                      @if($changeMeterRequest->status == 2)
                         @can('change-meter-request-reset-status')
                         <button type="button" class="btn btn-sm btn-link p-0 ms-2" data-bs-toggle="modal" data-bs-target="#resetStatusModal" title="Reset Status">
                           <i class="fa fas fa-arrow-rotate-left"></i>
@@ -164,7 +164,7 @@
                       <span class="fs-5 fw-bold">Process Date:</span>
                     </div>
                     <div class="col-6">
-                      <span class="fs-5">{{ date('F d, Y', strtotime($cm_request->created_at)) }}</span>
+                      <span class="fs-5">{{ date('F d, Y', strtotime($changeMeterRequest->created_at)) }}</span>
                     </div>
                   </div>
                   
@@ -173,7 +173,7 @@
                       <span class="fs-5 fw-bold">Damage Cause:</span>
                     </div>
                     <div class="col-6">
-                      <span class="fs-5">{{$cm_request->damageCause->name ?? 'N/A' }}</span>
+                      <span class="fs-5">{{$changeMeterRequest->damageCause->name ?? 'N/A' }}</span>
                     </div>
                   </div>
 
@@ -182,7 +182,7 @@
                       <span class="fs-5 fw-bold">Landmark:</span>
                     </div>
                     <div class="col-6">
-                      <span class="fs-5">{{$cm_request->location}}</span>
+                      <span class="fs-5">{{$changeMeterRequest->location}}</span>
                     </div>
                   </div>
 
@@ -191,7 +191,7 @@
                       <span class="fs-5 fw-bold">Transaction Remarks:</span>
                     </div>
                     <div class="col-6">
-                      <span class="fs-5">{{$cm_request->remarks}}</span>
+                      <span class="fs-5">{{$changeMeterRequest->remarks}}</span>
                     </div>
                   </div>
                 </div>
@@ -210,7 +210,7 @@
                       <span class="fs-5 fw-bold">Old Meter No.:</span>
                     </div>
                     <div class="col-6">
-                      <span class="fs-5">{{$cm_request->old_meter_no}}</span>
+                      <span class="fs-5">{{$changeMeterRequest->old_meter_no}}</span>
                     </div>
                   </div>
 
@@ -219,7 +219,7 @@
                       <span class="fs-5 fw-bold">New Meter No.:</span>
                     </div>
                     <div class="col-6">
-                      <span class="fs-5">{{$cm_request->new_meter_no}}</span>
+                      <span class="fs-5">{{$changeMeterRequest->new_meter_no}}</span>
                     </div>
                   </div>
 
@@ -228,7 +228,7 @@
                       <span class="fs-5 fw-bold">Type of Meter:</span>
                     </div>
                     <div class="col-6">
-                      <span class="fs-5">{{$cm_request->type_of_meter}}</span>
+                      <span class="fs-5">{{$changeMeterRequest->type_of_meter}}</span>
                     </div>
                   </div>
 
@@ -237,7 +237,7 @@
                       <span class="fs-5 fw-bold">L5 Seal:</span>
                     </div>
                     <div class="col-6">
-                      <span class="fs-5">{{$cm_request->postedMeterHistory ? $cm_request->postedMeterHistory->leyeco_seal_no : null}}</span>
+                      <span class="fs-5">{{$changeMeterRequest->postedMeterHistory ? $changeMeterRequest->postedMeterHistory->leyeco_seal_no : null}}</span>
                     </div>
                   </div>
 
@@ -246,7 +246,7 @@
                       <span class="fs-5 fw-bold">ERC Seal:</span>
                     </div>
                     <div class="col-6">
-                      <span class="fs-5">{{$cm_request->postedMeterHistory ? $cm_request->postedMeterHistory->erc_seal_no : null}}</span>
+                      <span class="fs-5">{{$changeMeterRequest->postedMeterHistory ? $changeMeterRequest->postedMeterHistory->erc_seal_no : null}}</span>
                     </div>
                   </div>
 
@@ -255,7 +255,7 @@
                       <span class="fs-5 fw-bold">Date and Time Acted:</span>
                     </div>
                     <div class="col-6">
-                      <span class="fs-5">{{ date('m/d/Y h:i A', strtotime($cm_request->date_time_acted)) }}</span>
+                      <span class="fs-5">{{ date('m/d/Y h:i A', strtotime($changeMeterRequest->date_time_acted)) }}</span>
                     </div>
                   </div>
                   
@@ -264,7 +264,7 @@
                       <span class="fs-5 fw-bold">Last Meter Reading:</span>
                     </div>
                     <div class="col-6">
-                      <span class="fs-5">{{$cm_request->last_reading}}</span>
+                      <span class="fs-5">{{$changeMeterRequest->last_reading}}</span>
                     </div>
                   </div>
 
@@ -273,7 +273,7 @@
                       <span class="fs-5 fw-bold">Initial Meter Reading:</span>
                     </div>
                     <div class="col-6">
-                      <span class="fs-5">{{$cm_request->initial_reading}}</span>
+                      <span class="fs-5">{{$changeMeterRequest->initial_reading}}</span>
                     </div>
                   </div>
 
@@ -282,7 +282,7 @@
                       <span class="fs-5 fw-bold">Crew:</span>
                     </div>
                     <div class="col-6">
-                      <span class="fs-5">{{$cm_request->changeMeterRequestCrew ? $cm_request->changeMeterRequestCrew->last_name.', '.$cm_request->changeMeterRequestCrew->first_name : null}}</span>
+                      <span class="fs-5">{{$changeMeterRequest->changeMeterRequestCrew ? $changeMeterRequest->changeMeterRequestCrew->last_name.', '.$changeMeterRequest->changeMeterRequestCrew->first_name : null}}</span>
                     </div>
                   </div>
 
@@ -291,7 +291,7 @@
                       <span class="fs-5 fw-bold">Crew Remarks:</span>
                     </div>
                     <div class="col-6">
-                      <span class="fs-5">{{$cm_request->crew_remarks}}</span>
+                      <span class="fs-5">{{$changeMeterRequest->crew_remarks}}</span>
                     </div>
                   </div>
                 </div>
@@ -403,10 +403,10 @@
                       <i class="fas fa-clock-rotate-left me-2"></i>Change History (Audit Logs)
                     </div>
                     <div class="col-lg-4 text-end">
-                      <a href="{{ route('cmExportAuditLogs', $cm_request->id) }}" class="btn btn-outline-secondary btn-sm me-2">
+                      <a href="{{ route('cmExportAuditLogs', $changeMeterRequest->id) }}" class="btn btn-outline-secondary btn-sm me-2">
                         <i class="fas fa-download"></i> Export CSV
                       </a>
-                      <button class="btn btn-outline-secondary btn-sm" onclick="refreshAuditLogs({{ $cm_request->id }})">
+                      <button class="btn btn-outline-secondary btn-sm" onclick="refreshAuditLogs({{ $changeMeterRequest->id }})">
                         <i class="fas fa-arrows-rotate"></i> Refresh
                       </button>
                     </div>
@@ -583,7 +583,7 @@
         <h5 class="modal-title ui-form-title" id="resetStatusModalLabel"><i class="fas fa-arrow-rotate-left me-2"></i>Reset Status</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
-      <form action="{{ route('service_connect_order.change_meter.reset_status', $cm_request->id) }}" method="POST" id="resetStatusForm">
+      <form action="{{ route('service_connect_order.change_meter.reset_status', $changeMeterRequest->id) }}" method="POST" id="resetStatusForm">
         @csrf
         @method('PUT')
         <div class="modal-body">

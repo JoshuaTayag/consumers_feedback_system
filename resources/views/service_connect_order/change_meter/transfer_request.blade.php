@@ -20,8 +20,8 @@
             <div class="col-lg-12">
               <label for="crew_dispatched_from">From:</label>
               <select id="crew_dispatched_from" class="form-control" name="crew_dispatched_from" disabled>
-                @foreach ($ref_employees as $employee)          
-                  <option value="{{ $employee['id'] }}">{{ $employee['full_name'] }}</option>
+                @foreach ($activeCrews as $crew)          
+                  <option value="{{ $crew['id'] }}">{{ $crew['full_name'] }}</option>
                 @endforeach
               </select>
             </div>
@@ -29,8 +29,8 @@
               <label for="crew_dispatched_to">To:</label>
               <select id="crew_dispatched_to" class="form-control" name="crew_dispatched_to" required>
                 <option value=""></option>
-                @foreach ($ref_employees as $employee)          
-                  <option value="{{ $employee['id'] }}" id="">{{ $employee['full_name'] }}</option>
+                @foreach ($activeCrews as $crew)          
+                  <option value="{{ $crew['id'] }}" id="">{{ $crew['full_name'] }}</option>
                 @endforeach
               </select>
             </div>
