@@ -215,9 +215,11 @@
           WAREHOUSING&raquo;
         </a>
         <ul class="dropdown-menu dropdown-submenu">
+          @can('structure-list')
           <li>
             <a class="dropdown-item" href="{{ route('structure.index') }}">STRUCTURE</a>
           </li>
+          @endcan
           @can('kwh-meter-type-list')
           <li>
             <a class="dropdown-item" href="{{ route('meter-type.index') }}">KWH METER TYPES</a>

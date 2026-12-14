@@ -69,6 +69,11 @@ class PermissionTableSeeder extends Seeder
             'kwh-meter-type-edit',
             'kwh-meter-type-delete',
 
+            'structure-list',
+            'structure-create',
+            'structure-edit',
+            'structure-delete',
+
             'kwh-meter-list',
             'kwh-meter-create',
             'kwh-meter-edit',

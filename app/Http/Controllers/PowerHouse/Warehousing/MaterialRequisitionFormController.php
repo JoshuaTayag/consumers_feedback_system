@@ -490,8 +490,8 @@ class MaterialRequisitionFormController extends Controller
   {
     $structure_id = (int) $request->structure_id;
     if ($request->ajax()) {
-      $structure = Structure::with('structure_items')->find(9);
-      $items = $structure->structure_items;
+      $structure = Structure::with('structureItems')->find(9);
+      $items = $structure->structureItems;
       // dd($items);
       return view('power_house.warehousing.material_requisition_form_get_temp_items')->with(compact('items'))->render();
     }
@@ -503,9 +503,9 @@ class MaterialRequisitionFormController extends Controller
     $mrf_id = (int) $request->mrf_id;
     // dd($mrf_id);
     if ($request->ajax()) {
-      $structure = Structure::with('structure_items')->find($structure_id);
+      $structure = Structure::with('structureItems')->find($structure_id);
 
-      foreach ($structure->structure_items as $key => $item) {
+      foreach ($structure->structureItems as $key => $item) {
         $mrf_item = DB::table('material_requisition_form_items')->where('material_requisition_form_id', '=', $mrf_id)->where('item_id', '=', $item->item_id)->first();
         // dd($item->item);
         if ($mrf_item == null) {
@@ -608,9 +608,9 @@ class MaterialRequisitionFormController extends Controller
   {
     $structure_id = (int) $request->structure_id;
     if ($request->ajax()) {
-      $structure = Structure::with('structure_items')->find($structure_id);
+      $structure = Structure::with('structureItems')->find($structure_id);
 
-      foreach ($structure->structure_items as $key => $item) {
+      foreach ($structure->structureItems as $key => $item) {
         $temp_item = DB::table('temp_material_requisition_form_items')->where('user_id', '=', Auth::id())->where('item_id', '=', $item->item_id)->first();
 
         $stocked_item = StockedItem::find($item->item_id);
