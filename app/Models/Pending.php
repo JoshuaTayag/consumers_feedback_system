@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -9,49 +10,13 @@ class Pending extends Model
 {
     use HasFactory;
 
-    public function senderUser()
-    {
-        return $this->belongsTo(User::class, 'sender_user_id');
-    }
+    public const STATUS_PENDING = 0;
 
-    public function recipientUser()
-    {
-        return $this->belongsTo(User::class, 'recipient_user_id');
-    }
+    public const STATUS_APPROVED = 1;
 
-    // Generic relationship - gets the related model based on table_name
-    public function relatedModel()
-    {
-        switch($this->table_name) {
-            case 'kwh_meter_requests':
-                return $this->belongsTo(KwhMeterRequest::class, 'table_id');
-            case 'change_meter_requests':
-                return $this->belongsTo(ChangeMeterRequest::class, 'table_id');
-            // Add other model relationships as needed
-            default:
-                return null;
-        }
-    }
+    public const STATUS_DISAPPROVED = 2;
 
-    // Specific relationship for KWH Meter Requests
-    public function kwhMeterRequest()
-    {
-        return $this->belongsTo(KwhMeterRequest::class, 'table_id');
-    }
-
-    // Accessor to get the actual related model instance
-    public function getRelatedRecordAttribute()
-    {
-        switch($this->table_name) {
-            case 'kwh_meter_requests':
-                return $this->kwhMeterRequest;
-            case 'change_meter_requests':
-                return $this->changeMeterRequest ?? null;
-            default:
-                return null;
-        }
-    }
-
+    protected $table = 'pending';
 
     protected $fillable = [
         'transaction',
@@ -64,8 +29,44 @@ class Pending extends Model
         'status',
         'created_at',
         'updated_at',
-        'remarks'
+        'remarks',
     ];
 
-    protected $table = 'pending';
+    public function senderUser()
+    {
+        return $this->belongsTo(User::class, 'sender_user_id');
+    }
+
+    public function recipientUser()
+    {
+        return $this->belongsTo(User::class, 'recipient_user_id');
+    }
+
+    public function kwhMeterRequest()
+    {
+        return $this->belongsTo(KwhMeterRequest::class, 'table_id');
+    }
+
+    public function materialRequisitionForm()
+    {
+        return $this->belongsTo(MaterialRequisitionForm::class, 'table_id');
+    }
+
+    public function scopeForRecipient(Builder $query, int $userId): Builder
+    {
+        return $query->where('recipient_user_id', $userId);
+    }
+
+    /** Rows still waiting for an answer (older rows may have a null status). */
+    public function scopeWaiting(Builder $query): Builder
+    {
+        return $query->where(fn (Builder $statusQuery) => $statusQuery
+            ->where('status', self::STATUS_PENDING)
+            ->orWhereNull('status'));
+    }
+
+    public function isWaiting(): bool
+    {
+        return $this->status === null || (int) $this->status === self::STATUS_PENDING;
+    }
 }

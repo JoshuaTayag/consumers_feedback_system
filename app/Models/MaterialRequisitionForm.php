@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\MaterialRequisitionForm\MerNumberGenerator;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use DB;
@@ -9,6 +10,52 @@ use DB;
 class MaterialRequisitionForm extends Model
 {
     use HasFactory;
+
+    public const STATUS_PENDING = 0;
+
+    public const STATUS_APPROVED = 1;
+
+    public const STATUS_FOR_LIQUIDATION = 2;
+
+    /** Liquidated by the requester, waiting for the warehouse custodian. */
+    public const STATUS_LIQUIDATED = 3;
+
+    public const STATUS_DISAPPROVED = 4;
+
+    /** Confirmed by the warehouse custodian, waiting for the auditor. */
+    public const STATUS_LIQUIDATION_CONFIRMED = 10;
+
+    public const STATUS_LIQUIDATION_AUDITED = 11;
+
+    /**
+     * Every new MRF gets the next MER number of the year it is created in, e.g. "26-00001".
+     * mer_number is not fillable, so a form can never set or change it.
+     */
+    protected static function booted(): void
+    {
+        static::creating(function (MaterialRequisitionForm $materialRequisitionForm) {
+            if ($materialRequisitionForm->mer_number !== null) {
+                return;
+            }
+
+            if ($materialRequisitionForm->created_at === null) {
+                $materialRequisitionForm->setCreatedAt($materialRequisitionForm->freshTimestamp());
+            }
+
+            $materialRequisitionForm->mer_number = app(MerNumberGenerator::class)->next($materialRequisitionForm->created_at);
+        });
+    }
+
+    /** Latest disapproval sent back to the requester (request or liquidation), with its reason. */
+    public function latestDisapproval()
+    {
+        return $this->hasOne(Pending::class, 'table_id')->ofMany(
+            ['id' => 'max'],
+            fn ($pendingQuery) => $pendingQuery
+                ->where('table_name', $this->getTable())
+                ->where('status', Pending::STATUS_DISAPPROVED)
+        );
+    }
 
     public function getRequestedNameAttribute()
     {

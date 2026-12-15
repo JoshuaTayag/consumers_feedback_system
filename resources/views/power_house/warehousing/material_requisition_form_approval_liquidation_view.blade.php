@@ -17,7 +17,7 @@
               </div>
             </div>
             <div class="col-lg-8 fw-bold">
-              {{ date('y', strtotime($mrf->created_at)) . '-' . str_pad($mrf->id, 5, '0', STR_PAD_LEFT) }}
+              {{ $mrf->mer_number }}
             </div>
           </div>
 
@@ -454,75 +454,9 @@
   </div>
 
   <div class="row mb-4">
-    @if ($mrf->status != 11 && Auth::user()->hasRole('TSD (Richard)') || Auth::user()->hasRole('TSD Manager'))
-      <div class="col-lg-12 text-end">
-          <div class="d-inline-block">
-              <button onclick="window.close()" class="btn btn-primary btn-sm fw-bold">
-                BACK
-              </button>
-          </div>
-
-          <div class="d-inline-block">
-              <button class="btn btn-danger btn-sm fw-bold" data-bs-toggle="modal" data-bs-target="#disApproved">
-                <i class="fas fa-times"></i> DISAPPROVED
-              </button>
-          </div>
-
-          <div class="d-inline-block">
-              <form method="POST" action="{{ route('mrfLiquidationApprovalUpdate', $mrf->id) }}">
-                  @method('PUT')
-                  @csrf
-                  <button class="btn btn-success btn-sm fw-bold" type="submit">
-                      <i class="fas fa-check"></i> APPROVED
-                  </button>
-              </form>
-          </div>
-      </div>
-    @else
-      <div class="col-lg-12 text-end">
-          <a href="{{ route('material-requisition-form.index') }}" class="btn btn-primary btn-sm fw-bold">
-                BACK
-              </a>
-      </div>
-    @endif
-  </div>
-
-  <div class="modal fade" id="disApproved" tabindex="-1" aria-labelledby="disApprovedLabel" aria-hidden="true">
-    <div class="modal-dialog">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h5 class="modal-title" id="disApprovedLabel">DISAPPROVED</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-        </div>
-          <form method="POST" action="{{ route('mrfLiquidationIadDisapproved', $mrf->id) }}">
-            @method('PUT')
-            @csrf
-            <div class="modal-body">
-              <div class="alert alert-danger py-2" role="alert">
-                Remarks are required for disapproving.
-              </div>
-
-              <div class="row">
-                <div class="col">
-                  <textarea name="remarks" id="remarks" class="form-control" required></textarea>
-                </div>
-              </div>
-            </div>
-            <div class="modal-footer">
-              <div class="d-inline-block">
-                  <button type="button" class="btn btn-secondary btn-sm fw-bold" data-bs-dismiss="modal">Close</button>
-              </div>
-
-              <div class="d-inline-block">
-                  
-                      <button class="btn btn-danger btn-sm fw-bold" type="submit">
-                          <i class="fas fa-times"></i> DISAPPROVED
-                      </button>
-                  
-              </div>
-            </div>
-          </form>
-      </div>
+    {{-- Approve / disapprove now happens on the Pending page. --}}
+    <div class="col-12 text-end">
+      <a href="{{ route('material-requisition-form.index') }}" class="btn btn-primary btn-sm fw-bold">BACK</a>
     </div>
   </div>
 

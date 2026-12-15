@@ -1,7 +1,7 @@
 @foreach ($mrfs as $index => $mrf)
     <tr class="text-center">
         <th style="white-space: nowrap;">
-            {{ date('y', strtotime($mrf->created_at)) . '-' . str_pad($mrf->id, 5, '0', STR_PAD_LEFT) }}
+            {{ $mrf->mer_number }}
         </th>
         <th>{{ $mrf->project_name }}</th>
         <th>{{ $mrf->district->district_name }},
@@ -61,6 +61,19 @@
                         DisApproved
                 @endswitch
             </span>
+            @php
+                // Why the MRF came back to the requester: a disapproved request, or a returned liquidation.
+                $returnReason = match ((int) $mrf->status) {
+                    \App\Models\MaterialRequisitionForm::STATUS_DISAPPROVED => $mrf->latestDisapproval?->remarks,
+                    \App\Models\MaterialRequisitionForm::STATUS_FOR_LIQUIDATION => $mrf->latestDisapproval?->remarks ?? $mrf->iad_remarks ?? $mrf->warehouse_remarks,
+                    default => null,
+                };
+            @endphp
+            @if ($returnReason)
+                <small class="d-block text-danger mt-1" style="max-width:150px; white-space:normal;">
+                    <strong>{{ (int) $mrf->status === \App\Models\MaterialRequisitionForm::STATUS_DISAPPROVED ? 'Reason' : 'Liquidation returned' }}:</strong> {{ $returnReason }}
+                </small>
+            @endif
         </th>
         <th>
             <div class="row p-1">

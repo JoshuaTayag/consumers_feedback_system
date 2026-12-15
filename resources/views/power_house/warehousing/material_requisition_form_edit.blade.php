@@ -113,7 +113,7 @@
                     @if ($mrf->status != 0)
                       <div class="col-lg-12 mb-2">
                         <span class="text-danger fs-5 fw-bold">
-                          MER #: {{ $mrf->status != 0 ? date('y', strtotime($mrf->created_at)) . '-' . str_pad($mrf->id, 5, '0', STR_PAD_LEFT) : '' }}
+                          MER #: {{ $mrf->mer_number }}
                         </span>
                       </div>
                     @endif

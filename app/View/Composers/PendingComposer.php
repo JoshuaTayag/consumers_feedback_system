@@ -2,24 +2,18 @@
 
 namespace App\View\Composers;
 
-use Illuminate\View\View;
 use App\Models\Pending;
+use Illuminate\View\View;
 
 class PendingComposer
 {
-    /**
-     * Bind data to the view.
-     *
-     * @param  \Illuminate\View\View  $view
-     * @return void
-     */
-    public function compose(View $view)
+    /** The bell count: rows still waiting for the signed-in user. */
+    public function compose(View $view): void
     {
-        $pendingCount = Pending::where('status', 0)
-            ->where('recipient_user_id', auth()->id())
-            ->orWhereNull('status')
-            ->count();
-            
-        $view->with('pendingNotificationCount', $pendingCount);
+        $pendingNotificationCount = auth()->check()
+            ? Pending::forRecipient(auth()->id())->waiting()->count()
+            : 0;
+
+        $view->with('pendingNotificationCount', $pendingNotificationCount);
     }
 }
