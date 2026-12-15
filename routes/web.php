@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ChangeMeter;
+use App\Http\Controllers\Pending;
 use App\Http\Controllers\DataManagement\AreaController;
 use App\Http\Controllers\DataManagement\BarangayController;
 use App\Http\Controllers\DataManagement\FeederController;
@@ -176,8 +177,7 @@ Route::group(['middleware' => 'auth'], function () {
   Route::post('mrf-edit-material-quantity', [App\Http\Controllers\PowerHouse\Warehousing\MaterialRequisitionFormController::class, 'mrfUpdateItemQuantity'])->name('mrfUpdateItemQuantity');
   Route::post('mrf-edit-material-cost', [App\Http\Controllers\PowerHouse\Warehousing\MaterialRequisitionFormController::class, 'mrfUpdateItemCost'])->name('mrfUpdateItemCost');
   Route::delete('mrf-delete-material', [App\Http\Controllers\PowerHouse\Warehousing\MaterialRequisitionFormController::class, 'mrfDeleteItem'])->name('mrfDeleteItem');
-  Route::get('mrf-approval', [App\Http\Controllers\PowerHouse\Warehousing\MaterialRequisitionFormController::class, 'mrfApprovalIndex'])->name('mrfApprovalIndex');
-  Route::put('mrf-approval/{id}', [App\Http\Controllers\PowerHouse\Warehousing\MaterialRequisitionFormController::class, 'mrfApprovalUpdate'])->name('mrfApprovalUpdate');
+  Route::redirect('mrf-approval', '/pending-transactions?status=0')->name('mrfApprovalIndex');
   Route::get('mrf-print-pdf/{id}', [App\Http\Controllers\PowerHouse\Warehousing\MaterialRequisitionFormController::class, 'mrfPrintPdf'])->name('mrfPrintPdf');
   Route::get('mrf-liquidate/{id}', [App\Http\Controllers\PowerHouse\Warehousing\MaterialRequisitionFormController::class, 'mrfLiquidate'])->name('mrfLiquidate');
   Route::get('fetch-mrv-records', [App\Http\Controllers\PowerHouse\Warehousing\MaterialRequisitionFormController::class, 'getMrvs'])->name('fetchMrvs');
@@ -185,10 +185,8 @@ Route::group(['middleware' => 'auth'], function () {
   Route::put('mrf-create-liquidation/{id}', [App\Http\Controllers\PowerHouse\Warehousing\MaterialRequisitionFormController::class, 'mrfLiquidationCreate'])->name('mrfLiquidationCreate');
   Route::get('view-liquidated-mrf/{id}', [App\Http\Controllers\PowerHouse\Warehousing\MaterialRequisitionFormController::class, 'viewLiquidatedMrf'])->name('viewLiquidatedMrf');
   Route::get('mrf-liquidation-report-pdf', [App\Http\Controllers\PowerHouse\Warehousing\MaterialRequisitionFormController::class, 'mrfLiquidationReport'])->name('mrfLiquidationReport');
-  Route::get('mrf-approval/liquidation', [App\Http\Controllers\PowerHouse\Warehousing\MaterialRequisitionFormController::class, 'mrfLiquidationApprovalIndex'])->name('mrfLiquidationApprovalIndex');
-  Route::put('mrf-approval/liquidation/{id}', [App\Http\Controllers\PowerHouse\Warehousing\MaterialRequisitionFormController::class, 'mrfLiquidationApprovalUpdate'])->name('mrfLiquidationApprovalUpdate');
+  Route::redirect('mrf-approval/liquidation', '/pending-transactions?status=0')->name('mrfLiquidationApprovalIndex');
   Route::get('mrf-approval/liquidation/view/{id}', [App\Http\Controllers\PowerHouse\Warehousing\MaterialRequisitionFormController::class, 'mrfLiquidationApprovalView'])->name('mrfLiquidationApprovalView');
-  Route::put('mrf-approval/liquidation/disapproved/{id}', [App\Http\Controllers\PowerHouse\Warehousing\MaterialRequisitionFormController::class, 'mrfLiquidationIadDisapproved'])->name('mrfLiquidationIadDisapproved');
   Route::get('fetch-MER', [App\Http\Controllers\PowerHouse\Warehousing\MaterialRequisitionFormController::class, 'fetchMaterialRequisitionRecords'])->name('fetchMaterialRequisitionRecords');
 
   //TEMP MRF
@@ -255,12 +253,12 @@ Route::group(['middleware' => 'auth'], function () {
   Route::resource('meter-type', App\Http\Controllers\PowerHouse\DataManagement\Warehousing\MeterTypeController::class)->except('show');
   Route::resource('kwh-meter-request', App\Http\Controllers\PowerHouse\Warehousing\KwhMeterRequestController::class);
   Route::post('kwh-meter-request/{id}/liquidate', [App\Http\Controllers\PowerHouse\Warehousing\KwhMeterRequestController::class, 'liquidate'])->name('kwh-meter-request.liquidate');
-  Route::get('pending-transactions', [App\Http\Controllers\PendingController::class, 'index'])->name('pending.index');
-  Route::get('pending-transactions/search', [App\Http\Controllers\PendingController::class, 'search'])->name('pending.search');
-  Route::get('pending-transactions/statistics', [App\Http\Controllers\PendingController::class, 'getStatistics'])->name('pending.statistics');
-  Route::get('pending-transactions/{id}/details', [App\Http\Controllers\PendingController::class, 'showDetails'])->name('pending.details');
-  Route::post('pending-transactions/approve', [App\Http\Controllers\PendingController::class, 'approve'])->name('pending.approve');
-  Route::post('pending-transactions/disapprove', [App\Http\Controllers\PendingController::class, 'disapprove'])->name('pending.disapprove');
+  Route::get('pending-transactions', [Pending\PendingController::class, 'index'])->name('pending.index');
+  Route::get('pending-transactions/search', [Pending\PendingController::class, 'search'])->name('pending.search');
+  Route::get('pending-transactions/statistics', [Pending\PendingController::class, 'getStatistics'])->name('pending.statistics');
+  Route::get('pending-transactions/{pending}/details', [Pending\PendingController::class, 'showDetails'])->name('pending.details');
+  Route::post('pending-transactions/approve', [Pending\PendingController::class, 'approve'])->name('pending.approve');
+  Route::post('pending-transactions/disapprove', [Pending\PendingController::class, 'disapprove'])->name('pending.disapprove');
   Route::get('kwh-meter-request-report', [App\Http\Controllers\PowerHouse\Warehousing\KwhMeterRequestController::class, 'generateKwhMeterReport'])->name('generateKwhMeterReport');
   Route::get('kwh-meter-request-report-pdf', [App\Http\Controllers\PowerHouse\Warehousing\KwhMeterRequestController::class, 'KwhMeterPdfReport'])->name('KwhMeterPdfReport');
   // Route::get('change-meter-request-pay/search', [App\Http\Controllers\ChangeMeterRequestTransactionController::class, 'createCMSearch'])->name('cmTransactionSearch');

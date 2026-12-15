@@ -18,14 +18,16 @@ use Carbon\Carbon;
 use PDF;
 use Intervention\Image\Facades\Image;
 use App\Models\MaterialRequisitionFormMcrtDetails;
+use App\Exceptions\Pending\PendingActionRefused;
+use App\Services\MaterialRequisitionForm\MaterialRequisitionFormPendingService;
 
 class MaterialRequisitionFormController extends Controller
 {
   function __construct()
   {
-    $this->middleware('permission:material-requisition-form-list|material-requisition-form-create|material-requisition-form-edit|material-requisition-form-delete', ['only' => ['index', 'mrfApprovalIndex']]);
+    $this->middleware('permission:material-requisition-form-list|material-requisition-form-create|material-requisition-form-edit|material-requisition-form-delete', ['only' => ['index']]);
     $this->middleware('permission:material-requisition-form-create', ['only' => ['create', 'store', 'mrfLiquidationCreate']]);
-    $this->middleware('permission:material-requisition-form-edit', ['only' => ['edit', 'update', 'mrfApprovalUpdate']]);
+    $this->middleware('permission:material-requisition-form-edit', ['only' => ['edit', 'update']]);
     $this->middleware('permission:material-requisition-form-delete', ['only' => ['destroy']]);
   }
 
@@ -33,7 +35,7 @@ class MaterialRequisitionFormController extends Controller
   {
     $user = Auth::user();
 
-    $mrfsQuery = MaterialRequisitionForm::with(['items', 'district', 'municipality', 'barangay'])->orderBy('id', 'DESC');
+    $mrfsQuery = MaterialRequisitionForm::with(['items', 'district', 'municipality', 'barangay', 'latestDisapproval'])->orderBy('id', 'DESC');
 
     if ($user->hasRole('CETD SPRC')) {
       $mrfsQuery->where('status', 1)->where('req_type');
@@ -50,11 +52,7 @@ class MaterialRequisitionFormController extends Controller
     return view('power_house.warehousing.material_requisition_form_index', compact('mrfs', 'unliquidatedMrfCount', 'daysPassed', 'oldUnliquidatedMrf', 'requestBlocked'));
   }
 
-  public function mrfApprovalIndex()
-  {
-    $mrfs = MaterialRequisitionForm::with('items', 'district', 'municipality', 'barangay')->where('status', 0)->where('approved_id', Auth::id())->orderBy('id', 'DESC')->paginate(10);
-    return view('power_house.warehousing.material_requisition_form_approvals', compact('mrfs'));
-  }
+  
 
   /**
    * Show the form for creating a new resource.
@@ -78,12 +76,11 @@ class MaterialRequisitionFormController extends Controller
   /**
    * Store a newly created resource in storage.
    */
-  public function store(Request $request)
+  public function store(Request $request, MaterialRequisitionFormPendingService $materialRequisitionFormPendingService)
   {
-    // validate requests
     $this->validate($request, [
       'project_name' => ['required', 'string', 'max:255'],
-      'approved_by' => ['required'],
+      'approved_by' => ['required', 'integer', 'exists:users,id'],
       'area_id' => ['required'],
       'image_path.*' => 'required|image|mimes:jpg,jpeg,png,gif|max:2048',
     ]);
@@ -94,62 +91,63 @@ class MaterialRequisitionFormController extends Controller
       return redirect()->route('material-requisition-form.index')->withWarning('Please liquidate at least one MRF to proceed!');
     }
 
-    $temp_items = TempMaterialRequisitionFormItem::with('item')->where('user_id', Auth::id())->orderBy('id', 'DESC')->get();
+    // The MRF, its items and its Pending row for the approver are saved together.
+    $materialRequisitionForm = DB::transaction(function () use ($request, $materialRequisitionFormPendingService) {
+      $tempItems = TempMaterialRequisitionFormItem::with('item')->where('user_id', Auth::id())->orderBy('id', 'DESC')->get();
 
-    $material_requisition_form = MaterialRequisitionForm::create([
-      'project_name' => $request->project_name,
-      'district_id' => $request->district,
-      'municipality_id' => $request->municipality,
-      'barangay_id' => $request->barangay,
-      'sitio' => $request->sitio,
-      'remarks' => $request->remarks,
-      'status' => 0,
-      'requested_id' => Auth::id(),
-      'requested_by' => now(),
-      'approved_id' => $request->approved_by,
-      'area_id' => $request->area_id,
-      'substation_id' => $request->substation,
-      'feeder_id' => $request->feeder,
-    ]);
+      $materialRequisitionForm = MaterialRequisitionForm::create([
+        'project_name' => $request->project_name,
+        'district_id' => $request->district,
+        'municipality_id' => $request->municipality,
+        'barangay_id' => $request->barangay,
+        'sitio' => $request->sitio,
+        'remarks' => $request->remarks,
+        'status' => MaterialRequisitionForm::STATUS_PENDING,
+        'requested_id' => Auth::id(),
+        'requested_by' => now(),
+        'approved_id' => $request->approved_by,
+        'area_id' => $request->area_id,
+        'substation_id' => $request->substation,
+        'feeder_id' => $request->feeder,
+      ]);
 
-    foreach ($temp_items as $item) {
-      DB::table('material_requisition_form_items')->insert([
-        'nea_code' => $item->nea_code ?: $item->item->ItemCode,
-        'material_requisition_form_id' => $material_requisition_form->id,
-        'item_id' => $item->item_id,
-        'quantity' => $item->quantity,
-        'unit_cost' => $item->unit_cost,
+      foreach ($tempItems as $tempItem) {
+        DB::table('material_requisition_form_items')->insert([
+          'nea_code' => $tempItem->nea_code ?: $tempItem->item->ItemCode,
+          'material_requisition_form_id' => $materialRequisitionForm->id,
+          'item_id' => $tempItem->item_id,
+          'quantity' => $tempItem->quantity,
+          'unit_cost' => $tempItem->unit_cost,
+        ]);
+      }
+
+      TempMaterialRequisitionFormItem::where('user_id', Auth::id())->delete();
+
+      $materialRequisitionFormPendingService->requestSubmitted($materialRequisitionForm);
+
+      return $materialRequisitionForm;
+    });
+
+    foreach ($request->file('image_path') ?? [] as $uploadedImage) {
+      $resizedImage = Image::make($uploadedImage)
+        ->resize(600, null, function ($constraint) {
+          $constraint->aspectRatio();
+        })
+        ->encode('jpg', 80);
+
+      $imageHash = md5($resizedImage->__toString());
+      $imagePath = "images/mrf_images/{$materialRequisitionForm->id}_{$imageHash}.jpg";
+      $resizedImage->save(public_path($imagePath));
+
+      DB::table('material_requisition_form_liquidation_images')->insert([
+        'user_id' => Auth::id(),
+        'material_requisition_form_id' => $materialRequisitionForm->id,
+        'image_path' => $imagePath,
+        'type' => 'BEFORE',
       ]);
     }
 
-    $ref_no = 'MER No. ' . date('y', strtotime($material_requisition_form->created_at)) . '-' . str_pad($material_requisition_form->id, 5, '0', STR_PAD_LEFT);
-
-    TempMaterialRequisitionFormItem::with('item')->where('user_id', Auth::id())->delete();
-
-    $images_path = $request->file('image_path');
-
-    if ($images_path) {
-      foreach ($images_path as $image_path) {
-        $resize = Image::make($image_path)
-          ->resize(600, null, function ($constraint) {
-            $constraint->aspectRatio();
-          })
-          ->encode('jpg', 80);
-
-        $hash = md5($resize->__toString());
-        $path = "images/mrf_images/{$material_requisition_form->id}_{$hash}.jpg";
-        $resize->save(public_path($path));
-
-        DB::table('material_requisition_form_liquidation_images')->insert([
-          'user_id' => Auth::id(),
-          'material_requisition_form_id' => $material_requisition_form->id,
-          'image_path' => $path,
-          'type' => 'BEFORE',
-        ]);
-      }
-    }
-
-    return redirect(route('material-requisition-form.index'))->withSuccess('Record Successfully Created!<br>' . $ref_no);
+    return redirect(route('material-requisition-form.index'))->withSuccess('Record Successfully Created!<br>MER No. ' . $materialRequisitionForm->mer_number);
   }
 
   /**
@@ -176,12 +174,12 @@ class MaterialRequisitionFormController extends Controller
   /**
    * Update the specified resource in storage.
    */
-  public function update(Request $request, string $id)
+  public function update(Request $request, string $id, MaterialRequisitionFormPendingService $materialRequisitionFormPendingService)
   {
     // validate requests
     $this->validate($request, [
       'project_name' => ['required', 'string', 'max:255'],
-      'approved_by' => ['required'],
+      'approved_by' => ['required', 'integer', 'exists:users,id'],
     ]);
 
     DB::beginTransaction();
@@ -199,6 +197,10 @@ class MaterialRequisitionFormController extends Controller
       $material_requisition_form->substation_id = $request->substation;
       $material_requisition_form->feeder_id = $request->feeder;
       $material_requisition_form->save();
+
+      if ($material_requisition_form->wasChanged('approved_id')) {
+        $materialRequisitionFormPendingService->approverChanged($material_requisition_form);
+      }
 
       $images_path = $request->file('image_path');
 
@@ -250,26 +252,9 @@ class MaterialRequisitionFormController extends Controller
     }
   }
 
-  public function mrfApprovalUpdate(Request $request, string $id)
-  {
-    if (!$request->exists('disapproved')) {
-      $material_requisition_form = MaterialRequisitionForm::find($id);
-      $material_requisition_form->status = 1;
-      $material_requisition_form->approved_by = Carbon::now();
-      $material_requisition_form->save();
+  
 
-      return redirect(route('mrfApprovalIndex'))->withSuccess('Approved Successfully!');
-    } else {
-      $material_requisition_form = MaterialRequisitionForm::find($id);
-      $material_requisition_form->status = 4;
-      $material_requisition_form->approved_by = Carbon::now();
-      $material_requisition_form->save();
-
-      return redirect(route('mrfApprovalIndex'))->withSuccess('Successfully DisApproved!');
-    }
-  }
-
-  public function mrfLiquidationCreate(Request $request, string $id)
+  public function mrfLiquidationCreate(Request $request, string $id, MaterialRequisitionFormPendingService $materialRequisitionFormPendingService)
   {
     $images_path = $request->file('image_path');
     if ($images_path) {
@@ -316,6 +301,13 @@ class MaterialRequisitionFormController extends Controller
 
       return redirect(route('material-requisition-form.index'))->withSuccess('Successfully Assign!');
     } else {
+      // Liquidating sends the MRF to the configured approvers; refuse early if they are not set up.
+      try {
+        $materialRequisitionFormPendingService->ensureLiquidationApproversAreSet();
+      } catch (PendingActionRefused $refusal) {
+        return redirect()->back()->withError($refusal->getMessage());
+      }
+
       $this->validate($request, [
         // 'type_number' => [
         //     Rule::unique('material_requisition_form_liquidations')->where(function ($query) use($request) {
@@ -466,7 +458,11 @@ class MaterialRequisitionFormController extends Controller
       $material_requisition_form->liquidation_remarks = $request->remarks;
       $material_requisition_form->mcrt_no = $request->mcrt_no;
       $material_requisition_form->mst_no = $request->mst_no;
-      $material_requisition_form->save();
+
+      DB::transaction(function () use ($material_requisition_form, $materialRequisitionFormPendingService) {
+        $material_requisition_form->save();
+        $materialRequisitionFormPendingService->liquidationSubmitted($material_requisition_form);
+      });
 
       return redirect(route('material-requisition-form.index'))->withSuccess('Record Successfully Liquidated!');
     }
@@ -475,13 +471,19 @@ class MaterialRequisitionFormController extends Controller
   /**
    * Remove the specified resource from storage.
    */
-  public function destroy(string $id)
+  public function destroy(string $id, MaterialRequisitionFormPendingService $materialRequisitionFormPendingService)
   {
-    $mrf = MaterialRequisitionForm::find($id);
-    $mrf_items = MaterialRequisitionFormItems::where('material_requisition_form_id', $id);
+    $materialRequisitionForm = MaterialRequisitionForm::findOrFail($id);
 
-    $mrf->delete();
-    $mrf_items->delete();
+    if ((int) $materialRequisitionForm->status !== MaterialRequisitionForm::STATUS_PENDING) {
+      return redirect(route('material-requisition-form.index'))->withError('Only an MRF still waiting for approval can be deleted.');
+    }
+
+    DB::transaction(function () use ($materialRequisitionForm, $materialRequisitionFormPendingService) {
+      MaterialRequisitionFormItems::where('material_requisition_form_id', $materialRequisitionForm->id)->delete();
+      $materialRequisitionFormPendingService->removeAll($materialRequisitionForm);
+      $materialRequisitionForm->delete();
+    });
 
     return redirect(route('material-requisition-form.index'))->withSuccess('Record Successfully deleted!');
   }
@@ -813,57 +815,9 @@ class MaterialRequisitionFormController extends Controller
     return $pdf->stream();
   }
 
-  public function mrfLiquidationApprovalIndex()
-  {
-    if (Auth::user()->hasRole('TSD (Richard)')) {
-      // $mrfs = MaterialRequisitionForm::with('items','district', 'municipality', 'barangay', 'mrf_liquidations')
-      // ->where('status', 3)
-      // ->orderBy('id','DESC')
-      // ->leftjoin('MCRT Table as mt', 'material_requisition_forms.mcrt_no', '=', 'mt.MCRTNo')
-      // ->leftjoin('MCRT Transaction Table AS mtt', 'material_requisition_forms.mcrt_no', '=', 'mtt.MCRTNo')
-      // ->select('material_requisition_forms.*', 'mt.MCRTNo','mt.MCRTDate', 'mt.ReturnedBy', 'mt.Note', 'mtt.CodeNo', 'mtt.MCRTQty', 'mtt.Unit')
-      // ->paginate(1);
+  
 
-      $mrfs = MaterialRequisitionForm::with('items', 'district', 'municipality', 'barangay', 'mrf_liquidations', 'mcrt_items', 'mst_items')->where('status', 3)->orderBy('id', 'DESC')->leftJoin('MCRT Table as mt', 'material_requisition_forms.mcrt_no', '=', 'mt.MCRTNo')->leftJoin('MST Table as mst', 'material_requisition_forms.mst_no', '=', 'mst.MSTNo')->select('material_requisition_forms.*', 'mt.MCRTNo', 'mt.MCRTDate', 'mt.ReturnedBy', 'mt.Note', 'mst.MSTNo', 'mst.MSTDate', 'mst.ReturnedBy as mst_returned', 'mst.Note as mst_note')->paginate(10);
-      // return $mrfs;
-      return view('power_house.warehousing.material_requisition_form_approval_liquidation', compact('mrfs'));
-    } elseif (Auth::user()->hasRole('TSD Manager')) {
-      // $mrfs = MaterialRequisitionForm::with('items','district', 'municipality', 'barangay', 'mrf_liquidations')
-      // ->where('status', 10)
-      // ->orderBy('id','DESC')
-      // ->paginate(10);
-
-      $mrfs = MaterialRequisitionForm::with('items', 'district', 'municipality', 'barangay', 'mrf_liquidations', 'mcrt_items', 'mst_items')->where('status', 10)->orderBy('id', 'DESC')->leftJoin('MCRT Table as mt', 'material_requisition_forms.mcrt_no', '=', 'mt.MCRTNo')->leftJoin('MST Table as mst', 'material_requisition_forms.mst_no', '=', 'mst.MSTNo')->select('material_requisition_forms.*', 'mt.MCRTNo', 'mt.MCRTDate', 'mt.ReturnedBy', 'mt.Note', 'mst.MSTNo', 'mst.MSTDate', 'mst.ReturnedBy as mst_returned', 'mst.Note as mst_note')->paginate(10);
-
-      return view('power_house.warehousing.material_requisition_form_approval_liquidation', compact('mrfs'));
-    } else {
-      return redirect(route('mrfLiquidationApprovalIndex'))->withError('No Event made!');
-    }
-  }
-
-  public function mrfLiquidationApprovalUpdate(Request $request, string $id)
-  {
-    // status 10 means approved by custodian while 11 means already approved by audit
-    if (Auth::user()->hasRole('TSD (Richard)')) {
-      $material_requisition_form = MaterialRequisitionForm::find($id);
-      $material_requisition_form->status = 10;
-      $material_requisition_form->confirmed_by = Auth::id();
-      $material_requisition_form->confirmed_date = Carbon::now();
-      $material_requisition_form->save();
-
-      return redirect(route('mrfLiquidationApprovalIndex'))->withSuccess('Successfully Approved!');
-    } elseif (Auth::user()->hasRole('TSD Manager')) {
-      $material_requisition_form = MaterialRequisitionForm::find($id);
-      $material_requisition_form->status = 11;
-      $material_requisition_form->audit_by = Auth::id();
-      $material_requisition_form->audited_date = Carbon::now();
-      $material_requisition_form->save();
-
-      return redirect(route('mrfLiquidationApprovalIndex'))->withSuccess('Successfully Approved!');
-    } else {
-      return redirect(route('mrfLiquidationApprovalIndex'))->withError('No Event made!');
-    }
-  }
+  
 
   public function getMcrt(string $id)
   {
@@ -952,43 +906,10 @@ class MaterialRequisitionFormController extends Controller
     return view('power_house.warehousing.material_requisition_form_approval_liquidation_view', compact('mrf', 'mcrt_detail', 'mst_detail', 'mcrt_returned_employee', 'mst_returned_employee', 'mcrt_item_details', 'mst_item_details'));
   }
 
-  public function mrfLiquidationIadDisapproved(string $id, Request $request)
-  {
-    // dd($request);
-    // status 10 means approved by custodian while 11 means already approved by audit
-    if (Auth::user()->hasRole('TSD (Richard)')) {
-      $material_requisition_form = MaterialRequisitionForm::find($id);
-      $material_requisition_form->status = 2;
-      $material_requisition_form->confirmed_by = null;
-      $material_requisition_form->confirmed_date = null;
-      $material_requisition_form->audit_by = null;
-      $material_requisition_form->audited_date = null;
-      $material_requisition_form->warehouse_remarks = $request->remarks;
-      $material_requisition_form->mcrt_no = null;
-      $material_requisition_form->mst_no = null;
-      $material_requisition_form->save();
-
-      return redirect(route('mrfLiquidationApprovalIndex'))->withSuccess('Successfully Disapproved!');
-    } elseif (Auth::user()->hasRole('TSD Manager')) {
-      $material_requisition_form = MaterialRequisitionForm::find($id);
-      $material_requisition_form->status = 2;
-      $material_requisition_form->confirmed_by = null;
-      $material_requisition_form->confirmed_date = null;
-      $material_requisition_form->audit_by = null;
-      $material_requisition_form->audited_date = null;
-      $material_requisition_form->iad_remarks = $request->remarks;
-      $material_requisition_form->mcrt_no = null;
-      $material_requisition_form->mst_no = null;
-      $material_requisition_form->save();
-
-      return redirect(route('mrfLiquidationApprovalIndex'))->withSuccess('Successfully Disapproved!');
-    } else {
-      return redirect(route('mrfLiquidationApprovalIndex'))->withError('No Event made!');
-    }
-  }
+  
   public function fetchMaterialRequisitionRecords(Request $request)
   {
-    $mrfsQuery = MaterialRequisitionForm::with('items', 'district', 'municipality', 'barangay')->orderBy('id', 'DESC');
+    $mrfsQuery = MaterialRequisitionForm::with('items', 'district', 'municipality', 'barangay', 'latestDisapproval')->orderBy('id', 'DESC');
 
     if (Auth::user()->hasRole('CETD SPRC')) {
       $mrfsQuery->where('status', 1)->where('req_type');
@@ -998,8 +919,13 @@ class MaterialRequisitionFormController extends Controller
       $mrfsQuery->where('requested_id', Auth::id());
     }
 
-    if ($request->ajax()) {
-      $mrfsQuery->where('project_name', 'LIKE', '%' . $request->project_name . '%');
+    // One search box: matches the project name or the MER number (e.g. "26-00012").
+    if ($request->ajax() && $request->filled('project_name')) {
+      $searchText = $request->project_name;
+      $mrfsQuery->where(function ($query) use ($searchText) {
+        $query->where('project_name', 'LIKE', '%' . $searchText . '%')
+          ->orWhere('mer_number', 'LIKE', '%' . $searchText . '%');
+      });
     }
 
     $mrfs = $mrfsQuery->paginate(10);
@@ -1036,7 +962,7 @@ class MaterialRequisitionFormController extends Controller
       ->whereHas('mrf_liquidations', function ($query) use ($thirtyDaysAgo) {
         $query->where('created_at', '<', $thirtyDaysAgo);
       })
-      ->select('id', 'created_at', 'status')
+      ->select('id', 'mer_number', 'created_at', 'status')
       ->orderBy('created_at', 'asc')
       ->get();
 

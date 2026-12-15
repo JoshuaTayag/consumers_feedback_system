@@ -27,7 +27,7 @@ class AppServiceProvider extends ServiceProvider
         Paginator::useBootstrapFive();
         
         // Share pending notification count with app layout
-        View::composer('layouts.app', PendingComposer::class);
+        View::composer(['layouts.app', 'home'], PendingComposer::class);
 
         Mail::extend('microsoft_graph', function () {
             return new MicrosoftGraphTransport(

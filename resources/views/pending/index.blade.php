@@ -138,7 +138,7 @@
                         <tr>
                           <th><i class="fas fa-hashtag"></i> No.</th>
                           <th><i class="fas fa-exchange-alt"></i> Transaction</th>
-                          <th><i class="fas fa-barcode"></i> Control No.</th>
+                          <th><i class="fas fa-barcode"></i> Reference No.</th>
                           <th><i class="fas fa-flag"></i> Status</th>
                           <th><i class="fas fa-user"></i> Requested By</th>
                           <th><i class="fas fa-calendar"></i> Date</th>
@@ -153,7 +153,7 @@
                                 <span class="fw-bold">{{ $pending->transaction }}</span>
                             </td>
                             <td>
-                                <span>{{ $pending->kwhMeterRequest->control_no ?? 'N/A' }}</span>
+                                <span>{{ $pendingSummaries[$pending->id]['reference'] ?? 'N/A' }}</span>
                             </td>
                             <td>
                                 @php
@@ -177,7 +177,7 @@
                                     <i class="{{ $statusIcon }}"></i>{{ $statusText }}
                                 </span>
                             </td>
-                            <td>{{ $pending->related_record->user->name ?? 'N/A' }}</td>
+                            <td>{{ $pendingSummaries[$pending->id]['requester'] ?? 'N/A' }}</td>
                             <td>
                                 <small class="text-muted">{{ $pending->created_at->format('M d, Y H:i') }}</small>
                             </td>
@@ -255,12 +255,12 @@
                                 
                                 <div class="mb-2">
                                     <small class="text-muted d-block">
-                                        <i class="fas fa-barcode me-1"></i> Control No: 
-                                        <strong>{{ $pending->kwhMeterRequest->control_no ?? 'N/A' }}</strong>
+                                        <i class="fas fa-barcode me-1"></i> Reference No: 
+                                        <strong>{{ $pendingSummaries[$pending->id]['reference'] ?? 'N/A' }}</strong>
                                     </small>
                                     <small class="text-muted d-block">
                                         <i class="fas fa-user me-1"></i> Requested By: 
-                                        <strong>{{ $pending->related_record->user->name ?? 'N/A' }}</strong>
+                                        <strong>{{ $pendingSummaries[$pending->id]['requester'] ?? 'N/A' }}</strong>
                                     </small>
                                     <small class="text-muted d-block">
                                         <i class="fas fa-calendar me-1"></i> 
@@ -458,15 +458,17 @@ window.disapprovePending = function(pendingId, remarks) {
         method: 'POST',
         body: formData,
         headers: {
+            'Accept': 'application/json',
             'X-Requested-With': 'XMLHttpRequest'
         }
     })
-    .then(response => {
+    .then(response => response.json().catch(() => ({})).then(data => {
+        // Show the server's message (e.g. "already acted on") instead of a bare HTTP code.
         if (!response.ok) {
-            throw new Error(`HTTP error! status: ${response.status}`);
+            throw new Error(data.message || `HTTP error! status: ${response.status}`);
         }
-        return response.json();
-    })
+        return data;
+    }))
     .then(data => {
         if (data.success) {
             Swal.fire({
@@ -505,15 +507,17 @@ window.approvePending = function(pendingId) {
         method: 'POST',
         body: formData,
         headers: {
+            'Accept': 'application/json',
             'X-Requested-With': 'XMLHttpRequest'
         }
     })
-    .then(response => {
+    .then(response => response.json().catch(() => ({})).then(data => {
+        // Show the server's message (e.g. "already acted on") instead of a bare HTTP code.
         if (!response.ok) {
-            throw new Error(`HTTP error! status: ${response.status}`);
+            throw new Error(data.message || `HTTP error! status: ${response.status}`);
         }
-        return response.json();
-    })
+        return data;
+    }))
     .then(data => {
         if (data.success) {
             Swal.fire({

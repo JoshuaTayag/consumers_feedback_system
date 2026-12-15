@@ -4,13 +4,10 @@
 <div class="container">
     <div class="row justify-content-center">
         <div class="col-md-12">
-            @if(Auth::user()->hasRole('TSD (Richard)'))
-                <a href="{{ route('mrfLiquidationApprovalIndex') }}" type="button" class="btn btn-outline-warning mb-4" ><span><label class="badge bg-danger">{{ $pending_liquidation_count_custodian }}</label> MER Liquidations <i class="fa fa-arrow-right" > </i></span></a>
-            {{-- @elseif(Auth::user()->hasRole('IAD'))
-                <a href="{{ route('mrfLiquidationApprovalIndex') }}" type="button" class="btn btn-outline-warning mb-4" ><span><label class="badge bg-danger">{{ $pending_liquidation_count_iad }}</label> MER Liquidations <i class="fa fa-arrow-right" > </i></span></a> --}}
-            @elseif(Auth::user()->hasRole('TSD Manager'))
-                <a href="{{ route('mrfLiquidationApprovalIndex') }}" type="button" class="btn btn-outline-warning mb-4" ><span> MER For Liquidations <i class="fa fa-arrow-right" > </i></span></a>
-                <a href="{{ route('mrfApprovalIndex') }}" type="button" class="btn btn-outline-warning mb-4" ><span>Pending MER <i class="fa fa-arrow-right" > </i></span></a>
+            @if ($pendingNotificationCount > 0)
+                <a href="{{ route('pending.index', ['status' => 0]) }}" class="btn btn-outline-warning mb-4">
+                    <span><span class="badge bg-danger">{{ $pendingNotificationCount }}</span> Pending Approvals <i class="fa fa-arrow-right"></i></span>
+                </a>
             @endif
             <div class="card">
                 <div class="card-header">{{ __('Dashboard') }}</div>

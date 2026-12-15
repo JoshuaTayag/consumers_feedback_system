@@ -10,7 +10,7 @@
                         Note: Requests older than 35 days must be liquidated before submitting a new request.<br>
                         @foreach ($oldUnliquidatedMrf as $old_mrf)
                             <strong>*
-                                <span>{{ date('y', strtotime($old_mrf->created_at)) . '-' . str_pad($old_mrf->id, 5, '0', STR_PAD_LEFT) }}</span>
+                                <span>{{ $old_mrf->mer_number }}</span>
                             </strong><br>
                         @endforeach
                     </div>
@@ -42,7 +42,7 @@
                                     <div class="card-body">
                                         <div>
                                             <input type="text" class="form-control" id="project_name"
-                                                placeholder="Search Project Name">
+                                                placeholder="Search Project Name or MER No.">
                                         </div>
                                     </div>
                                 </div>
