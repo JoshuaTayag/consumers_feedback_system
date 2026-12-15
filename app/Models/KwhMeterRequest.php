@@ -2,17 +2,82 @@
 
 namespace App\Models;
 
+use App\Models\DataManagement\MeterType;
+use App\Services\KwhMeterRequest\KwhMeterRequestControlNumberGenerator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
-use Spatie\Permission\Traits\HasRoles;
-use App\Models\DataManagement\MeterType;
 
 class KwhMeterRequest extends Model implements Auditable
 {
-    use HasFactory, SoftDeletes, HasRoles;
+    use HasFactory, SoftDeletes;
     use \OwenIt\Auditing\Auditable;
+
+    /** kwh_meter_request_serial_numbers.status of a meter whose change meter request is done. */
+    public const ASSIGNMENT_LIQUIDATED = 1;
+
+    /** Columns cleared when a liquidation is disapproved, so the requester can liquidate again. */
+    public const LIQUIDATION_RESET = [
+        'liquidated_at' => null,
+        'checked_by' => null,
+        'checked_at' => null,
+        'audited_by' => null,
+        'audited_at' => null,
+        'approved_liquidation_by' => null,
+        'approved_liquidation_at' => null,
+        'liquidation_remarks' => null,
+    ];
+
+    protected $fillable = [
+        'user_id',
+        'meter_code_id',
+        'quantity',
+        'purpose',
+        'approved_by',
+        'is_liquidated',
+        'liquidated_at',
+        'checked_by',
+        'checked_at',
+        'approved_liquidation_by',
+        'approved_liquidation_at',
+        'liquidation_remarks',
+        'created_by',
+        'updated_by',
+        'audited_by',
+        'audited_at',
+        'seriv_number',
+    ];
+
+    protected $casts = [
+        'is_liquidated' => 'boolean',
+        'approved_at' => 'datetime',
+        'disapproved_at' => 'datetime',
+        'liquidated_at' => 'datetime',
+        'checked_at' => 'datetime',
+        'audited_at' => 'datetime',
+        'approved_liquidation_at' => 'datetime',
+    ];
+
+    /**
+     * Every new request gets the next control number of its year, e.g. "MR-26-00001".
+     * control_no is not fillable, so a form can never set or change it.
+     */
+    protected static function booted(): void
+    {
+        static::creating(function (KwhMeterRequest $kwhMeterRequest) {
+            if ($kwhMeterRequest->control_no !== null) {
+                return;
+            }
+
+            if ($kwhMeterRequest->created_at === null) {
+                $kwhMeterRequest->setCreatedAt($kwhMeterRequest->freshTimestamp());
+            }
+
+            $kwhMeterRequest->control_no = app(KwhMeterRequestControlNumberGenerator::class)->next($kwhMeterRequest->created_at);
+        });
+    }
 
     public function user()
     {
@@ -54,20 +119,45 @@ class KwhMeterRequest extends Model implements Auditable
         return $this->hasMany(ChangeMeterRequest::class, 'kwh_meter_request_id');
     }
 
-    // Helper method to get assigned meters through the tracking table
     public function assignedMeters()
     {
-        return $this->hasManyThrough(
-            Meter::class,
-            KwhMeterRequestSerialNumber::class,
-            'kwh_meter_request_id',
-            'id',
-            'id',
-            'meter_id'
-        );
+        return $this->hasManyThrough(Meter::class, KwhMeterRequestSerialNumber::class, 'kwh_meter_request_id', 'id', 'id', 'meter_id');
     }
 
-    // Helper method to check remaining meters that can be assigned
+    /** Unliquidated requests of one requester, optionally leaving out one request (the one being edited). */
+    public function scopeOpenFor(Builder $query, int $userId, ?int $exceptKwhMeterRequestId = null): Builder
+    {
+        return $query->where('user_id', $userId)
+            ->where('is_liquidated', false)
+            ->when($exceptKwhMeterRequestId, fn (Builder $query) => $query->whereKeyNot($exceptKwhMeterRequestId));
+    }
+
+    /** Still waiting for its approver: the only time the request itself may be edited. */
+    public function isWaitingForApproval(): bool
+    {
+        return $this->approved_at === null && $this->disapproved_at === null && ! $this->is_liquidated;
+    }
+
+    public function isLiquidationReady(): bool
+    {
+        return $this->approved_at !== null
+            && ! $this->is_liquidated
+            && $this->getLiquidationProgress()['progress_percentage'] >= 100;
+    }
+
+    /** Status shown on the list and view pages: ['label' => ..., 'tone' => success|warning|info|danger|neutral]. */
+    public function statusLabel(): array
+    {
+        return match (true) {
+            $this->is_liquidated && $this->seriv_number !== null => ['label' => 'Liquidated', 'tone' => 'success'],
+            $this->is_liquidated => ['label' => 'Partially Liquidated', 'tone' => 'warning'],
+            $this->approved_at !== null => ['label' => 'Approved', 'tone' => 'info'],
+            $this->disapproved_at !== null => ['label' => 'Disapproved', 'tone' => 'danger'],
+            default => ['label' => 'Pending', 'tone' => 'neutral'],
+        };
+    }
+
+    /** Meters still to be assigned through change meter requests (used by the Change Meter Request form). */
     public function getRemainingQuantityAttribute()
     {
         $assignedCount = $this->kwhMeterRequestSerialNumbers()
@@ -89,100 +179,40 @@ class KwhMeterRequest extends Model implements Auditable
         return $this->quantity - $assignedCount;
     }
 
-    /**
-     * Check if the KWH meter request should be marked as liquidated
-     * and update status if conditions are met
-     */
-    public function checkAndUpdateLiquidationStatus()
+    /** Uses the loaded meter assignments when the list eager-loaded them, so it costs no extra query. */
+    public function getLiquidationProgress(): array
     {
-        // Get all assigned serial numbers
-        $assignedSerials = $this->kwhMeterRequestSerialNumbers();
-        $totalAssigned = $assignedSerials->count();
-        $liquidatedCount = $assignedSerials->where('status', 1)->count();
-        $pendingCount = $assignedSerials->where(function($query) {
-            $query->whereNull('status')->orWhere('status', 0);
-        })->count();
-        
-        // Check conditions
-        $quantityMet = $totalAssigned >= $this->quantity;
-        $allLiquidated = $pendingCount == 0;
-        
-        $result = [
-            'should_liquidate' => $quantityMet && $allLiquidated,
-            'quantity_met' => $quantityMet,
-            'all_liquidated' => $allLiquidated,
-            'requested_quantity' => $this->quantity,
-            'total_assigned' => $totalAssigned,
-            'liquidated_count' => $liquidatedCount,
-            'pending_count' => $pendingCount
-        ];
-        
-        // Update status if conditions are met
-        if ($result['should_liquidate'] && !$this->is_liquidated) {
-            $this->update([
-                'is_liquidated' => true,
-            ]);
-            
-            $result['status_updated'] = true;
-            
-        } else {
-            $result['status_updated'] = false;
-        }
-        
-        return $result;
-    }
+        $assignments = $this->relationLoaded('kwhMeterRequestSerialNumbers')
+            ? $this->kwhMeterRequestSerialNumbers
+            : $this->kwhMeterRequestSerialNumbers()->get();
 
-    /**
-     * Get the current liquidation progress
-     */
-    public function getLiquidationProgress()
-    {
-        $assignedSerials = $this->kwhMeterRequestSerialNumbers();
-        $totalAssigned = $assignedSerials->count();
-        $liquidatedCount = $assignedSerials->where('status', 1)->count();
-        
+        $liquidatedCount = $assignments->where('status', self::ASSIGNMENT_LIQUIDATED)->count();
+        $unliquidatedCount = $assignments->count() - $liquidatedCount;
+
         return [
             'requested_quantity' => $this->quantity,
-            'total_assigned' => $totalAssigned,
+            'total_assigned' => $assignments->count(),
             'liquidated_count' => $liquidatedCount,
             'remaining_count' => max(0, $this->quantity - $liquidatedCount),
             'progress_percentage' => $this->quantity > 0 ? round(($liquidatedCount / $this->quantity) * 100, 2) : 0,
-            'is_complete' => $liquidatedCount >= $this->quantity && $assignedSerials->where(function($query) {
-                $query->whereNull('status')->orWhere('status', 0);
-            })->count() == 0
+            'is_complete' => $liquidatedCount >= $this->quantity && $unliquidatedCount === 0,
         ];
     }
 
-    protected $fillable = [
-        'user_id',
-        'meter_code_id',
-        'control_no',
-        'quantity',
-        'purpose',
-        'approved_by',
-        'is_liquidated',
-        'liquidated_at',
-        'checked_by',
-        'checked_at',
-        'approved_liquidation_by',
-        'approved_liquidation_at',
-        'liquidation_remarks',
-        'created_by',
-        'updated_by',
-        'audited_by',
-        'audited_at',
-        'seriv_number',
-    ];
+    /** Who may open the view page: anyone with a KWH request permission, the requester, and its approvers. */
+    public function canBeViewedBy(User $user): bool
+    {
+        if ($user->can('kwh-meter-request-list') || $user->can('kwh-meter-request-create')
+            || $user->can('kwh-meter-request-edit') || $user->can('kwh-meter-request-delete')) {
+            return true;
+        }
 
-    protected $casts = [
-        'is_liquidated' => 'boolean',
-        'approved_at' => 'datetime',
-        'liquidated_at' => 'datetime',
-        'disapproved_at' => 'datetime', // if you have this column too
-        'created_at' => 'datetime',
-        'updated_at' => 'datetime',
-        'checked_at' => 'datetime',
-        'audited_at' => 'datetime',
-        'approved_liquidation_at' => 'datetime',
-    ];
+        return in_array($user->id, array_map('intval', array_filter([
+            $this->user_id,
+            $this->approved_by,
+            $this->checked_by,
+            $this->audited_by,
+            $this->approved_liquidation_by,
+        ])), true);
+    }
 }

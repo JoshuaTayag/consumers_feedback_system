@@ -3,364 +3,215 @@
 namespace App\Http\Controllers\PowerHouse\Warehousing;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\KwhMeterRequest\AssignSerivNumberRequest;
+use App\Http\Requests\KwhMeterRequest\KwhMeterRequestReportRequest;
+use App\Http\Requests\KwhMeterRequest\KwhMeterRequestRequest;
+use App\Http\Requests\KwhMeterRequest\LiquidateKwhMeterRequestRequest;
 use App\Models\KwhMeterRequest;
 use App\Models\KwhMeterRequestSerialNumber;
 use App\Models\Pending;
 use App\Models\User;
-use App\Models\DataManagement\MeterType;
-use App\Services\PendingTransactionService;
-use DB;
-use Illuminate\Http\Request;
-use App\Helpers\Helper;
-use PDF;
 use App\Services\ChangeMeterService;
+use App\Services\KwhMeterRequest\KwhMeterRequestPendingService;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use PDF;
 
 class KwhMeterRequestController extends Controller
 {
-  protected $pendingTransactionService;
-  protected $changeMeterService;
+    private const ANY_PERMISSION = 'permission:kwh-meter-request-list|kwh-meter-request-create|kwh-meter-request-edit|kwh-meter-request-delete';
 
-  public function __construct(PendingTransactionService $pendingTransactionService, ChangeMeterService $changeMeterService)
-  {
-    $this->middleware('permission:kwh-meter-request-list|kwh-meter-request-create|kwh-meter-request-edit|kwh-meter-request-delete', ['only' => ['index']]);
-    $this->middleware('permission:kwh-meter-request-create', ['only' => ['create', 'store', 'liquidate']]);
-    $this->middleware('permission:kwh-meter-request-edit', ['only' => ['edit', 'update']]);
-    $this->middleware('permission:kwh-meter-request-delete', ['only' => ['destroy']]);
-
-    $this->pendingTransactionService = $pendingTransactionService;
-    $this->changeMeterService = $changeMeterService;
-  }
-
-  /**
-   * Display a listing of the resource.
-   */
-  public function index()
-  {
-    $kwh_meter_requests = KwhMeterRequest::orderBy('id', 'DESC')->paginate(15);
-    // $users = User::orderBy('name')->all();
-    $users = User::whereDoesntHave('roles', function ($query) {
-      $query->where('name', 'CM Contractors');
-    })
-      ->orderBy('name')
-      ->pluck('name', 'id'); // Fetch all users for liquidation modal
-    return view('power_house.warehousing.kwh_meter_request.index', compact('kwh_meter_requests', 'users'));
-  }
-
-  /**
-   * Show the form for creating a new resource.
-   */
-  public function create()
-  {
-    $users = User::whereDoesntHave('roles', function ($query) {
-      $query->where('name', 'CM Contractors');
-    })
-      ->orderBy('name')
-      ->pluck('name', 'id'); // Fetch all users for liquidation modal
-    // Get meter types with available meter counts using service
-    $type_of_meters = $this->changeMeterService->getMeterTypesWithAvailability();
-    return view('power_house.warehousing.kwh_meter_request.create', compact('users', 'type_of_meters'));
-  }
-
-  /**
-   * Store a newly created resource in storage.
-   */
-  public function store(Request $request)
-  {
-    // count unliquidated requests before submitting new one
-    $unliquidatedCount = KwhMeterRequest::where('user_id', $request->user_id)->where('is_liquidated', false)->count();
-    // if role is TSD add a maximum request count of 4 for unliquidated requests
-    if ($unliquidatedCount >= env('TSD_KWH_METER_MAX_REQUESTS', 4) && auth()->user()->hasRole('TSD')) {
-      return redirect()
-        ->back()
-        ->withErrors(['user_id' => 'You have unliquidated requests. Please liquidate them before submitting a new one.'])
-        ->withInput();
+    public function __construct(
+        private readonly KwhMeterRequestPendingService $kwhMeterRequestPendingService,
+        private readonly ChangeMeterService $changeMeterService,
+    ) {
+        $this->middleware(self::ANY_PERMISSION, ['only' => ['index', 'generateKwhMeterReport', 'KwhMeterPdfReport']]);
+        $this->middleware('permission:kwh-meter-request-create', ['only' => ['create', 'store', 'liquidate']]);
+        $this->middleware('permission:kwh-meter-request-edit', ['only' => ['edit', 'update', 'assignSeriv']]);
+        $this->middleware('permission:kwh-meter-request-delete', ['only' => ['destroy']]);
     }
 
-    if ($request->quantity > env('TSD_MAX_METER_REQUEST', 10) && auth()->user()->hasRole('TSD')) {
-      return redirect()
-        ->back()
-        ->withErrors(['quantity' => 'TSD can only request a maximum of ' . env('TSD_MAX_METER_REQUEST', 10) . ' meters per request.'])
-        ->withInput();
+    public function index()
+    {
+        $kwhMeterRequests = KwhMeterRequest::with(['user', 'meterType', 'kwhMeterRequestSerialNumbers'])
+            ->orderByDesc('id')
+            ->paginate(15);
+
+        return view('power_house.warehousing.kwh_meter_request.index', [
+            'kwhMeterRequests' => $kwhMeterRequests,
+            'users' => $this->selectableUsers(),
+        ]);
     }
 
-    $validatedData = $request->validate([
-      'user_id' => 'required|exists:users,id',
-      'purpose' => 'required|string|max:500',
-      'meter_code_id' => 'required|exists:meter_types,id',
-      'quantity' => 'required|integer|min:1',
-      'approved_by' => 'required|exists:users,id',
-    ]);
-
-    $year = date('y');
-
-    $control_id = Helper::IDGeneratorChangeMeter(new KwhMeterRequest(), 'control_no', 5, $year, 'MR');
-
-    DB::beginTransaction();
-    try {
-      $kwhMeterRequest = KwhMeterRequest::create([
-        'user_id' => $validatedData['user_id'],
-        'purpose' => $validatedData['purpose'],
-        'meter_code_id' => $validatedData['meter_code_id'],
-        'quantity' => $validatedData['quantity'],
-        'approved_by' => $validatedData['approved_by'],
-        'control_no' => $control_id,
-        'is_liquidated' => false,
-      ]);
-
-      //insert in to pending table
-      $this->pendingTransactionService->createKwhMeterRequestPending($kwhMeterRequest->id, $validatedData['user_id'], $validatedData['approved_by']);
-
-      DB::commit();
-    } catch (\Exception $e) {
-      DB::rollBack();
-      // dd($e->getMessage());
-      return redirect()
-        ->back()
-        ->withErrors(['error' => 'Failed to create KWH Meter Request.'])
-        ->withInput();
+    public function create()
+    {
+        return view('power_house.warehousing.kwh_meter_request.create', [
+            'users' => $this->selectableUsers(),
+            'meterTypes' => $this->changeMeterService->getMeterTypesWithAvailability(),
+        ]);
     }
 
-    return redirect()->route('kwh-meter-request.index')->with('success', 'KWH Meter Request created successfully.');
-  }
+    public function store(KwhMeterRequestRequest $request)
+    {
+        $kwhMeterRequest = DB::transaction(function () use ($request) {
+            $kwhMeterRequest = KwhMeterRequest::create($request->validated() + ['is_liquidated' => false]);
+            $this->kwhMeterRequestPendingService->requestSubmitted($kwhMeterRequest);
 
-  /**
-   * Display the specified resource.
-   */
-  public function show(string $id)
-  {
-    $kwh_meter_request = KwhMeterRequest::with('kwhMeterRequestSerialNumbers')->findOrFail($id);
-    $users = User::orderBy('name')->pluck('name', 'id');
-    $meters_types = MeterType::get();
+            return $kwhMeterRequest;
+        });
 
-    // Get audit trail from pending table
-    $audit_trail = Pending::where('table_name', 'kwh_meter_requests')
-      ->where('table_id', $id)
-      ->with(['senderUser', 'recipientUser'])
-      ->orderBy('created_at', 'asc')
-      ->get();
-
-    $serivs = DB::connection('prismWarehouseConnection')->table('seriv')->select('seriv_number')->orderBy('created_at', 'desc')->where('approval_status', 2)->limit(1000)->get();
-    // dd($serivs);
-    return view('power_house.warehousing.kwh_meter_request.show', compact('kwh_meter_request', 'users', 'meters_types', 'audit_trail', 'serivs'));
-  }
-
-  /**
-   * Show the form for editing the specified resource.
-   */
-  public function edit(string $id)
-  {
-    $kwh_meter_request = KwhMeterRequest::findOrFail($id);
-    $users = User::orderBy('name')->pluck('name', 'id');
-    $type_of_meters = $this->changeMeterService->getMeterTypesWithAvailability(null, $id);
-    return view('power_house.warehousing.kwh_meter_request.edit', compact('kwh_meter_request', 'users', 'type_of_meters'));
-  }
-
-  /**
-   * Update the specified resource in storage.
-   */
-  public function update(Request $request, string $id)
-  {
-    // assigning of seriv_number
-    if ($request->has('is_assigning_of_seriv') && $request->is_assigning_of_seriv === 'yes') {
-      $validatedData = $request->validate([
-        'seriv_number' => 'required|unique:kwh_meter_requests,seriv_number',
-      ]);
-      // find and update the kwh_meter_request with the new seriv_number
-      $kwhMeterRequest = KwhMeterRequest::findOrFail($id);
-      $kwhMeterRequest->seriv_number = $request->input('seriv_number');
-      $kwhMeterRequest->save();
-      return redirect()->route('kwh-meter-request.show', $id)->with('success', 'Seriv Number assigned successfully.');
+        return redirect()->route('kwh-meter-request.index')
+            ->withSuccess("KWH Meter Request {$kwhMeterRequest->control_no} created successfully.");
     }
 
-    // count unliquidated requests before submitting new one
-    $unliquidatedCount = KwhMeterRequest::where('user_id', $request->user_id)->where('is_liquidated', false)->where('id', '!=', $id)->count();
+    public function show(KwhMeterRequest $kwhMeterRequest)
+    {
+        abort_unless($kwhMeterRequest->canBeViewedBy(auth()->user()), 403);
 
-    // if role is TSD add a maximum request count of 4 for unliquidated requests
-    if ($unliquidatedCount >= env('TSD_KWH_METER_MAX_REQUESTS', 4) && auth()->user()->hasRole('TSD')) {
-      return redirect()
-        ->back()
-        ->withErrors(['user_id' => 'You have unliquidated requests. Please liquidate them before submitting a new one.'])
-        ->withInput();
+        $kwhMeterRequest->load([
+            'user', 'meterType', 'approvedBy', 'checkedBy.employee', 'auditedBy.employee', 'liquidatedBy.employee',
+            'kwhMeterRequestSerialNumbers.meter', 'kwhMeterRequestSerialNumbers.changeMeterRequest',
+        ]);
+
+        $auditTrail = Pending::where('table_name', KwhMeterRequestPendingService::TABLE_NAME)
+            ->where('table_id', $kwhMeterRequest->id)
+            ->with(['senderUser', 'recipientUser'])
+            ->orderBy('created_at')
+            ->get();
+
+        $canAssignSeriv = $kwhMeterRequest->is_liquidated && auth()->user()->can('kwh-meter-request-edit');
+
+        $serivNumbers = $canAssignSeriv
+            ? DB::connection('prismWarehouseConnection')->table('seriv')
+                ->where('approval_status', 2)
+                ->orderByDesc('created_at')
+                ->limit(1000)
+                ->pluck('seriv_number')
+            : collect();
+
+        return view('power_house.warehousing.kwh_meter_request.show', compact('kwhMeterRequest', 'auditTrail', 'canAssignSeriv', 'serivNumbers'));
     }
 
-    if ($request->quantity > env('TSD_MAX_METER_REQUEST', 10) && auth()->user()->hasRole('TSD')) {
-      return redirect()
-        ->back()
-        ->withErrors(['quantity' => 'TSD can only request a maximum of ' . env('TSD_MAX_METER_REQUEST', 10) . ' meters per request.'])
-        ->withInput();
+    public function edit(KwhMeterRequest $kwhMeterRequest)
+    {
+        if (! $kwhMeterRequest->isWaitingForApproval()) {
+            return redirect()->route('kwh-meter-request.index')->withError('Only requests waiting for approval can be edited.');
+        }
+
+        return view('power_house.warehousing.kwh_meter_request.edit', [
+            'kwhMeterRequest' => $kwhMeterRequest,
+            'users' => $this->selectableUsers(),
+            'meterTypes' => $this->changeMeterService->getMeterTypesWithAvailability(null, $kwhMeterRequest->id),
+        ]);
     }
 
-    $validatedData = $request->validate([
-      'user_id' => 'required|exists:users,id',
-      'purpose' => 'required|string|max:500',
-      'meter_code_id' => 'required|exists:meter_types,id',
-      'quantity' => 'required|integer|min:1|max:10',
-      'approved_by' => 'required|exists:users,id',
-    ]);
+    public function update(KwhMeterRequestRequest $request, KwhMeterRequest $kwhMeterRequest)
+    {
+        if (! $kwhMeterRequest->isWaitingForApproval()) {
+            return redirect()->route('kwh-meter-request.index')->withError('Only requests waiting for approval can be edited.');
+        }
 
-    DB::beginTransaction();
-    try {
-      $kwh_meter_request = KwhMeterRequest::findOrFail($id);
+        DB::transaction(function () use ($request, $kwhMeterRequest) {
+            $kwhMeterRequest->update($request->validated());
+            $this->kwhMeterRequestPendingService->requestEdited($kwhMeterRequest);
+        });
 
-      $this->pendingTransactionService->updateKwhMeterRequestPending($kwh_meter_request->id, $validatedData['user_id'], $validatedData['approved_by']);
-
-      $kwh_meter_request->update([
-        'user_id' => $validatedData['user_id'],
-        'purpose' => $validatedData['purpose'],
-        'meter_code_id' => $validatedData['meter_code_id'],
-        'quantity' => $validatedData['quantity'],
-        'approved_by' => $validatedData['approved_by'],
-      ]);
-
-      DB::commit();
-      return redirect()->route('kwh-meter-request.index')->with('success', 'KWH Meter Request updated successfully.');
-    } catch (\Exception $e) {
-      DB::rollBack();
-      return redirect()
-        ->back()
-        ->withErrors(['error' => 'Failed to update KWH Meter Request.'])
-        ->withInput();
-    }
-  }
-
-  /**
-   * Remove the specified resource from storage.
-   */
-  public function destroy(string $id)
-  {
-    // check status first before deleting
-    $kwhMeterRequest = KwhMeterRequest::findOrFail($id);
-
-    if ($kwhMeterRequest->is_liquidated) {
-      return redirect()
-        ->route('kwh-meter-request.index')
-        ->withErrors(['error' => 'Cannot delete a liquidated request.']);
+        return redirect()->route('kwh-meter-request.index')->withSuccess('KWH Meter Request updated successfully.');
     }
 
-    if ($kwhMeterRequest->approved_at !== null) {
-      return redirect()
-        ->route('kwh-meter-request.index')
-        ->withErrors(['error' => 'Cannot delete an approved request.']);
+    /** The SERIV number is filled in by the warehouse once the request is liquidated. */
+    public function assignSeriv(AssignSerivNumberRequest $request, KwhMeterRequest $kwhMeterRequest)
+    {
+        if (! $kwhMeterRequest->is_liquidated) {
+            return redirect()->route('kwh-meter-request.show', $kwhMeterRequest)->withError('The SERIV number can only be set once the request is liquidated.');
+        }
+
+        $kwhMeterRequest->update(['seriv_number' => $request->validated('seriv_number')]);
+
+        return redirect()->route('kwh-meter-request.show', $kwhMeterRequest)->withSuccess('SERIV number assigned successfully.');
     }
 
-    if ($kwhMeterRequest->kwhMeterRequestSerialNumbers()->count() > 0) {
-      return redirect()
-        ->route('kwh-meter-request.index')
-        ->withErrors(['error' => 'Cannot delete request with assigned meters.']);
+    public function destroy(KwhMeterRequest $kwhMeterRequest)
+    {
+        $refusal = match (true) {
+            $kwhMeterRequest->is_liquidated => 'Cannot delete a liquidated request.',
+            $kwhMeterRequest->approved_at !== null => 'Cannot delete an approved request.',
+            $kwhMeterRequest->kwhMeterRequestSerialNumbers()->exists() => 'Cannot delete a request with assigned meters.',
+            default => null,
+        };
+
+        if ($refusal !== null) {
+            return redirect()->route('kwh-meter-request.index')->withError($refusal);
+        }
+
+        DB::transaction(function () use ($kwhMeterRequest) {
+            $this->kwhMeterRequestPendingService->removeAll($kwhMeterRequest);
+            $kwhMeterRequest->delete();
+        });
+
+        return redirect()->route('kwh-meter-request.index')->withSuccess('KWH Meter Request deleted successfully.');
     }
 
-    DB::beginTransaction();
-    try {
-      $this->pendingTransactionService->deletePendingTransaction('kwh_meter_requests', $kwhMeterRequest->id);
-      $kwhMeterRequest->delete();
-      DB::commit();
-      return redirect()->route('kwh-meter-request.index')->with('success', 'KWH Meter Request deleted successfully.');
-    } catch (\Exception $e) {
-      DB::rollBack();
-      return redirect()->route('kwh-meter-request.index')->withErrors(provider: ['error' => 'Failed to delete KWH Meter Request.']);
-    }
-  }
+    public function liquidate(LiquidateKwhMeterRequestRequest $request, KwhMeterRequest $kwhMeterRequest)
+    {
+        $refusal = match (true) {
+            $kwhMeterRequest->is_liquidated => 'This request has already been liquidated.',
+            $kwhMeterRequest->approved_at === null => 'This request must be approved before liquidation.',
+            ! $kwhMeterRequest->isLiquidationReady() => 'This request is not yet ready for liquidation. All its meters must be liquidated first.',
+            $this->kwhMeterRequestPendingService->hasWaitingLiquidation($kwhMeterRequest) => 'Liquidation is already pending approval for this request.',
+            default => null,
+        };
 
-  public function generateKwhMeterReport()
-  {
-    $users = User::whereDoesntHave('roles', function ($query) {
-      $query->where('name', 'CM Contractors');
-    })
-      ->orderBy('name')
-      ->pluck('name', 'id');
-    return view('power_house.warehousing.kwh_meter_request.report')->with(compact('users'));
-  }
+        if ($refusal !== null) {
+            return redirect()->route('kwh-meter-request.index')->withError($refusal);
+        }
 
-  public function KwhMeterPdfReport(Request $request)
-  {
-    $datas = KwhMeterRequestSerialNumber::with('kwhMeterRequest', 'meter')
-      ->whereHas('kwhMeterRequest', function ($query) use ($request) {
-        $query->where('user_id', $request->input('requesitioner'));
-        $query->where('created_at', '>=', $request->input('date_from'));
-        $query->where('created_at', '<=', $request->input('date_to'));
-      })
-      ->orderBy('id', 'DESC')
-      ->get();
-    $requesitioner = User::find($request->input('requesitioner'));
-    $pdf = PDF::loadView('power_house.warehousing.kwh_meter_request.pdf_report', compact('datas', 'requesitioner'));
-    $pdf->setPaper('legal', 'landscape');
-    return $pdf->stream();
-  }
+        DB::transaction(function () use ($request, $kwhMeterRequest) {
+            $kwhMeterRequest->update([
+                'liquidated_at' => now(),
+                'checked_by' => $request->validated('checked_by'),
+                'audited_by' => $request->validated('audited_by'),
+                'approved_liquidation_by' => $request->validated('approved_by_liquidation'),
+                'liquidation_remarks' => $request->validated('liquidation_remarks'),
+            ]);
 
-  /**
-   * Handle liquidation of KWH Meter Request
-   */
-  public function liquidate(Request $request, string $id)
-  {
-    $validatedData = $request->validate([
-      'checked_by' => 'required|exists:users,id',
-      'audited_by' => 'required|exists:users,id',
-      'approved_by_liquidation' => 'required|exists:users,id',
-      'liquidation_remarks' => 'nullable|string|max:500',
-    ]);
+            $this->kwhMeterRequestPendingService->liquidationSubmitted($kwhMeterRequest);
+        });
 
-    $kwhMeterRequest = KwhMeterRequest::findOrFail($id);
-    $pendingTransaction = Pending::where('table_name', 'kwh_meter_requests')
-      ->where('table_id', $kwhMeterRequest->id)
-      ->where('status', 0) // pending status
-      ->first();
-
-    // Check if the request can be liquidated
-    if ($kwhMeterRequest->is_liquidated) {
-      return redirect()
-        ->route('kwh-meter-request.index')
-        ->withErrors(['error' => 'This request has already been liquidated.']);
+        return redirect()->route('kwh-meter-request.index')->withSuccess("{$kwhMeterRequest->control_no} was sent for liquidation approval.");
     }
 
-    if (!$kwhMeterRequest->approved_at) {
-      return redirect()
-        ->route('kwh-meter-request.index')
-        ->withErrors(['error' => 'This request must be approved before liquidation.']);
+    public function generateKwhMeterReport()
+    {
+        return view('power_house.warehousing.kwh_meter_request.report', ['users' => $this->selectableUsers()]);
     }
 
-    if ($kwhMeterRequest->getLiquidationProgress()['progress_percentage'] < 100) {
-      return redirect()
-        ->route('kwh-meter-request.index')
-        ->withErrors(['error' => 'This request is not yet ready for liquidation. Please ensure all meters are assigned.']);
+    public function KwhMeterPdfReport(KwhMeterRequestReportRequest $request)
+    {
+        $dateFrom = Carbon::parse($request->validated('date_from'))->startOfDay();
+        $dateTo = Carbon::parse($request->validated('date_to'))->endOfDay();
+        $requisitionerId = (int) $request->validated('requesitioner');
+
+        $assignments = KwhMeterRequestSerialNumber::with(['kwhMeterRequest', 'meter', 'changeMeterRequest'])
+            ->whereHas('kwhMeterRequest', fn ($query) => $query
+                ->where('user_id', $requisitionerId)
+                ->whereBetween('created_at', [$dateFrom, $dateTo]))
+            ->orderByDesc('id')
+            ->get();
+
+        $requisitioner = User::with('employee')->find($requisitionerId);
+
+        $pdf = PDF::loadView('power_house.warehousing.kwh_meter_request.pdf_report', compact('assignments', 'requisitioner'));
+        $pdf->setPaper('legal', 'landscape');
+
+        return $pdf->stream();
     }
 
-    if ($pendingTransaction) {
-      return redirect()
-        ->route('kwh-meter-request.index')
-        ->withErrors(['error' => 'Liquidation is already pending approval for this request.']);
+    /** Everyone except change meter contractors, as [id => name]. */
+    private function selectableUsers()
+    {
+        return User::whereDoesntHave('roles', fn ($query) => $query->where('name', 'CM Contractors'))
+            ->orderBy('name')
+            ->pluck('name', 'id');
     }
-
-    DB::beginTransaction();
-    try {
-      // Update the KWH Meter Request as liquidated
-      $kwhMeterRequest->update([
-        // 'is_liquidated' => true,
-        'liquidated_at' => now(),
-        'checked_by' => $validatedData['checked_by'],
-        'approved_liquidation_by' => $validatedData['approved_by_liquidation'],
-        'audited_by' => $validatedData['audited_by'],
-        'liquidation_remarks' => $validatedData['liquidation_remarks'],
-      ]);
-
-      // Update the pending transaction status to approved/completed
-      $this->pendingTransactionService->createPendingTransaction([
-        'transaction' => 'KWH Meter Request Liquidation',
-        'table_name' => 'kwh_meter_requests',
-        'url' => route('kwh-meter-request.show', $kwhMeterRequest->id),
-        'table_id' => $kwhMeterRequest->id,
-        'sender_user_id' => $kwhMeterRequest->user_id,
-        'recipient_user_id' => $validatedData['checked_by'],
-        'approval_step' => 1, // first step of liquidation approval
-        'status' => 0,
-      ]);
-
-      DB::commit();
-      return redirect()->route('kwh-meter-request.index')->with('success', 'KWH Meter Request has been successfully liquidated.');
-    } catch (\Exception $e) {
-      DB::rollBack();
-      return redirect()
-        ->route('kwh-meter-request.index')
-        ->withErrors(['error' => 'Failed to liquidate KWH Meter Request: ' . $e->getMessage()]);
-    }
-  }
 }

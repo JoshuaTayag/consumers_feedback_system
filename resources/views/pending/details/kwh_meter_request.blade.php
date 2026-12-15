@@ -108,17 +108,7 @@
                                                 $changeMeterRequest = $assignment->changeMeterRequest;
                                                 $customerSignature = $changeMeterRequest?->customerSignature;
 
-                                                if ($changeMeterRequest === null) {
-                                                    [$assignmentStatus, $assignmentBadge] = $assignment->change_meter_request_id
-                                                        ? ['Request Archived', 'bg-secondary']
-                                                        : ['Unassigned', 'bg-warning'];
-                                                } elseif ($changeMeterRequest->status == 2) {
-                                                    [$assignmentStatus, $assignmentBadge] = ['Installed', 'bg-success'];
-                                                } elseif ($changeMeterRequest->status == 1) {
-                                                    [$assignmentStatus, $assignmentBadge] = ['Acted-Not Completed', 'bg-danger'];
-                                                } else {
-                                                    [$assignmentStatus, $assignmentBadge] = ['Unacted', 'bg-warning'];
-                                                }
+                                                ['label' => $assignmentStatus, 'badge' => $assignmentBadge] = $assignment->assignmentStatus();
                                             @endphp
                                             <tr>
                                                 <td>{{ $loop->iteration }}</td>
