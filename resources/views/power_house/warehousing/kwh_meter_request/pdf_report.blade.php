@@ -175,13 +175,6 @@
     <h4 class="text-center">KWH-METER LIQUIDATION REPORT (CHANGE METER)</h4>
     <h4 class="text-center">From: {{ date('m/d/Y', strtotime(request('date_from'))) }} to {{ date('m/d/Y', strtotime(request('date_to'))) }}</h4>
   </div>
-  
-  <!-- Application Status: {{ request('app_status') == 0 ? 'ALL' : (request('app_status') == 1 ? 'INSTALLED' : (request('app_status') == 2 ? 'UNACTED' : (request('app_status') == 3 ? 'ACTED' : (request('app_status') == 4 ? 'NOT COMPLETED' : '')))) }} -->
-  <!-- <div class="div" style="margin-top: 20px; margin-bottom: 0px; padding-bottom: 0px;">
-    <h3 class="text-center" style="padding-bottom: 0px; margin-bottom: 0px;">
-      CHANGE METER REQUEST REPORT
-    </h3>
-  </div> -->
 
   <div class="text-align" style="margin-top: 0px; padding-top: 0px;">
     <table class="styled-table" style="font-size: 11px; width: 100%; padding-top: 0px; padding-bottom: 0px;">
@@ -200,18 +193,18 @@
         </tr>
       </thead>
       <tbody>
-          @foreach($datas as $index => $data)
-          <tr style="background-color: {{ $data->changeMeterRequest ? 'white' : 'rgb(250, 220, 150)' }}">
+          @foreach ($assignments as $assignment)
+          <tr style="background-color: {{ $assignment->changeMeterRequest ? 'white' : 'rgb(250, 220, 150)' }}">
             <td>{{ $loop->iteration }}</td>
-            <td>{{ $data->changeMeterRequest ? $data->changeMeterRequest->control_no : $data->kwhMeterRequest->control_no }}</td>
-            <td>{{ $data->changeMeterRequest ? $data->changeMeterRequest->full_name : 'N/A' }}</td>
-            <td>{{ $data->changeMeterRequest ? $data->changeMeterRequest->address : 'N/A' }}</td>
-            <td>{{ $data->changeMeterRequest && $data->changeMeterRequest->date_time_acted ? date('m/d/Y', strtotime($data->changeMeterRequest->date_time_acted)) : 'N/A' }}</td>
-            <td>{{ $data->changeMeterRequest ? $data->changeMeterRequest->old_meter_no : 'N/A' }}</td>
-            <td>{{ $data->meter->serial_number }}</td>
-            <td>{{ $data->meter->leyeco_seal_number }}</td>
-            <td>{{ $data->meter->erc_seal_number }}</td>
-            <td>{{ $data->changeMeterRequest ? ($data->changeMeterRequest->status == 2 ? 'INSTALLED' : 'UNINSTALLED') : 'N/A' }}</td>
+            <td>{{ $assignment->changeMeterRequest ? $assignment->changeMeterRequest->control_no : $assignment->kwhMeterRequest->control_no }}</td>
+            <td>{{ $assignment->changeMeterRequest ? $assignment->changeMeterRequest->full_name : 'N/A' }}</td>
+            <td>{{ $assignment->changeMeterRequest ? $assignment->changeMeterRequest->address : 'N/A' }}</td>
+            <td>{{ $assignment->changeMeterRequest && $assignment->changeMeterRequest->date_time_acted ? date('m/d/Y', strtotime($assignment->changeMeterRequest->date_time_acted)) : 'N/A' }}</td>
+            <td>{{ $assignment->changeMeterRequest ? $assignment->changeMeterRequest->old_meter_no : 'N/A' }}</td>
+            <td>{{ $assignment->meter?->serial_number }}</td>
+            <td>{{ $assignment->meter?->leyeco_seal_number }}</td>
+            <td>{{ $assignment->meter?->erc_seal_number }}</td>
+            <td>{{ $assignment->changeMeterRequest ? ($assignment->changeMeterRequest->status == 2 ? 'INSTALLED' : 'UNINSTALLED') : 'N/A' }}</td>
           </tr>
           @endforeach
       </tbody>
@@ -227,12 +220,12 @@
           <th class="signature-header">Approved By:</th>
         </tr>
         <tr>
-          <th class="signature-name">{{ $requesitioner->employee ? $requesitioner->employee->full_name : 'Please complete employee details' }}</th>
+          <th class="signature-name">{{ $requisitioner?->employee?->full_name ?? 'Please complete employee details' }}</th>
           <th class="signature-name">Genevieve J. Salgarino</th>
           <th class="signature-name">Engr. Ricardo R. Lequin, REE, RME</th>
         </tr>
         <tr>
-          <th class="signature-position">{{ $requesitioner->employee ? $requesitioner->employee->position : 'Please complete employee details' }}</th>
+          <th class="signature-position">{{ $requisitioner?->employee?->position ?? 'Please complete employee details' }}</th>
           <th class="signature-position">MMS Head</th>
           <th class="signature-position">TSD Manager</th>
         </tr>

@@ -252,7 +252,8 @@ Route::group(['middleware' => 'auth'], function () {
 
   Route::resource('meter-type', App\Http\Controllers\PowerHouse\DataManagement\Warehousing\MeterTypeController::class)->except('show');
   Route::resource('kwh-meter-request', App\Http\Controllers\PowerHouse\Warehousing\KwhMeterRequestController::class);
-  Route::post('kwh-meter-request/{id}/liquidate', [App\Http\Controllers\PowerHouse\Warehousing\KwhMeterRequestController::class, 'liquidate'])->name('kwh-meter-request.liquidate');
+  Route::post('kwh-meter-request/{kwh_meter_request}/liquidate', [App\Http\Controllers\PowerHouse\Warehousing\KwhMeterRequestController::class, 'liquidate'])->name('kwh-meter-request.liquidate');
+  Route::put('kwh-meter-request/{kwh_meter_request}/seriv', [App\Http\Controllers\PowerHouse\Warehousing\KwhMeterRequestController::class, 'assignSeriv'])->name('kwh-meter-request.assignSeriv');
   Route::get('pending-transactions', [Pending\PendingController::class, 'index'])->name('pending.index');
   Route::get('pending-transactions/search', [Pending\PendingController::class, 'search'])->name('pending.search');
   Route::get('pending-transactions/statistics', [Pending\PendingController::class, 'getStatistics'])->name('pending.statistics');

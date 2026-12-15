@@ -107,6 +107,63 @@ class PendingPageTest extends DatabaseTestCase
         $this->assertTrue($kwhMeterRequest->fresh()->is_liquidated);
     }
 
+    public function test_disapproving_a_kwh_liquidation_step_reopens_the_liquidation(): void
+    {
+        $auditor = User::factory()->create();
+        $kwhMeterRequest = $this->createKwhMeterRequest([
+            'approved_at' => now(),
+            'liquidated_at' => now(),
+            'checked_by' => User::factory()->create()->id,
+            'checked_at' => now(),
+            'audited_by' => $auditor->id,
+            'approved_liquidation_by' => User::factory()->create()->id,
+            'liquidation_remarks' => 'ALL METERS INSTALLED',
+        ]);
+        $auditPending = $this->createKwhPending($kwhMeterRequest, $auditor, 'KWH Meter Request Liquidation', 2);
+
+        $this->actingAs($auditor)->postJson(route('pending.disapprove'), ['pending_id' => $auditPending->id, 'remarks' => 'Two seals do not match.'])->assertOk();
+
+        $kwhMeterRequest->refresh();
+        $this->assertNull($kwhMeterRequest->disapproved_at);
+        $this->assertNotNull($kwhMeterRequest->approved_at);
+        $this->assertNull($kwhMeterRequest->liquidated_at);
+        $this->assertNull($kwhMeterRequest->checked_by);
+        $this->assertNull($kwhMeterRequest->audited_by);
+        $this->assertSame('Approved', $kwhMeterRequest->statusLabel()['label']);
+        $this->assertSame('Two seals do not match.', $auditPending->fresh()->remarks);
+    }
+
+    public function test_disapproving_a_kwh_request_marks_it_disapproved(): void
+    {
+        $approver = User::factory()->create();
+        $kwhMeterRequest = $this->createKwhMeterRequest();
+        $pending = $this->createKwhPending($kwhMeterRequest, $approver);
+
+        $this->actingAs($approver)->postJson(route('pending.disapprove'), ['pending_id' => $pending->id, 'remarks' => 'Not needed this month.'])->assertOk();
+
+        $this->assertNotNull($kwhMeterRequest->fresh()->disapproved_at);
+    }
+
+    public function test_repair_migration_reopens_liquidations_wrongly_marked_disapproved(): void
+    {
+        $checker = User::factory()->create();
+        $markedRequest = $this->createKwhMeterRequest(['approved_at' => now(), 'disapproved_at' => now(), 'liquidated_at' => now(), 'checked_by' => $checker->id]);
+        $resubmittedRequest = $this->createKwhMeterRequest(['control_no' => 'MR-26-00002', 'approved_at' => now(), 'disapproved_at' => now(), 'liquidated_at' => now(), 'checked_by' => $checker->id]);
+        $this->createKwhPending($resubmittedRequest, $checker, 'KWH Meter Request Liquidation', 1);
+        $disapprovedRequest = $this->createKwhMeterRequest(['control_no' => 'MR-26-00003', 'disapproved_at' => now()]);
+
+        $migration = require base_path('database/migrations/2026_12_16_100000_reopen_kwh_liquidations_marked_disapproved.php');
+        ob_start();
+        $migration->up();
+        ob_end_clean();
+
+        $this->assertNull($markedRequest->fresh()->disapproved_at);
+        $this->assertNull($markedRequest->fresh()->liquidated_at);
+        $this->assertNull($resubmittedRequest->fresh()->disapproved_at);
+        $this->assertNotNull($resubmittedRequest->fresh()->liquidated_at);
+        $this->assertNotNull($disapprovedRequest->fresh()->disapproved_at);
+    }
+
     public function test_cannot_act_on_someone_elses_row_a_handled_row_or_a_missing_row(): void
     {
         $approver = User::factory()->create();
