@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -11,6 +12,26 @@ class KwhMeterRequestSerialNumber extends Model implements Auditable
 {
     use HasFactory, SoftDeletes;
     use \OwenIt\Auditing\Auditable;
+
+    protected $casts = [
+        'returned_at' => 'datetime',
+    ];
+
+    /** Rows that still hold their meter. A returned row stays for the audit trail but no longer holds it. */
+    public function scopeActive(Builder $query): Builder
+    {
+        return $query->whereNull('returned_at');
+    }
+
+    public function isReturned(): bool
+    {
+        return $this->returned_at !== null;
+    }
+
+    public function returnedBy()
+    {
+        return $this->belongsTo(User::class, 'returned_by');
+    }
 
     public function kwhMeterRequest()
     {
@@ -33,6 +54,10 @@ class KwhMeterRequestSerialNumber extends Model implements Auditable
      */
     public function assignmentStatus(): array
     {
+        if ($this->isReturned()) {
+            return ['label' => 'Returned to Stock', 'badge' => 'bg-secondary'];
+        }
+
         $changeMeterRequest = $this->changeMeterRequest;
 
         if ($changeMeterRequest === null) {
@@ -54,6 +79,8 @@ class KwhMeterRequestSerialNumber extends Model implements Auditable
         'change_meter_request_id',
         'status',
         'action_status',
+        'returned_at',
+        'returned_by',
         'created_at',
         'updated_at',
     ];

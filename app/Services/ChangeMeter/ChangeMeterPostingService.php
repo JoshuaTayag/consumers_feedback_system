@@ -85,7 +85,7 @@ class ChangeMeterPostingService
             return;
         }
 
-        $serialNumbers = KwhMeterRequestSerialNumber::where('kwh_meter_request_id', $changeMeterRequest->kwh_meter_request_id)
+        $serialNumbers = KwhMeterRequestSerialNumber::active()->where('kwh_meter_request_id', $changeMeterRequest->kwh_meter_request_id)
             ->where('change_meter_request_id', $changeMeterRequest->id);
 
         $meterIds = (clone $serialNumbers)->pluck('meter_id');

@@ -11,8 +11,8 @@ use App\Models\KwhMeterRequest;
 use App\Models\KwhMeterRequestSerialNumber;
 use App\Models\Pending;
 use App\Models\User;
-use App\Services\ChangeMeterService;
 use App\Services\KwhMeterRequest\KwhMeterRequestPendingService;
+use App\Services\Meter\MeterAvailabilityService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use PDF;
@@ -23,7 +23,7 @@ class KwhMeterRequestController extends Controller
 
     public function __construct(
         private readonly KwhMeterRequestPendingService $kwhMeterRequestPendingService,
-        private readonly ChangeMeterService $changeMeterService,
+        private readonly MeterAvailabilityService $meterAvailabilityService,
     ) {
         $this->middleware(self::ANY_PERMISSION, ['only' => ['index', 'generateKwhMeterReport', 'KwhMeterPdfReport']]);
         $this->middleware('permission:kwh-meter-request-create', ['only' => ['create', 'store', 'liquidate']]);
@@ -47,7 +47,7 @@ class KwhMeterRequestController extends Controller
     {
         return view('power_house.warehousing.kwh_meter_request.create', [
             'users' => $this->selectableUsers(),
-            'meterTypes' => $this->changeMeterService->getMeterTypesWithAvailability(),
+            'meterTypes' => $this->meterAvailabilityService->meterTypesWithAvailability(),
         ]);
     }
 
@@ -101,7 +101,7 @@ class KwhMeterRequestController extends Controller
         return view('power_house.warehousing.kwh_meter_request.edit', [
             'kwhMeterRequest' => $kwhMeterRequest,
             'users' => $this->selectableUsers(),
-            'meterTypes' => $this->changeMeterService->getMeterTypesWithAvailability(null, $kwhMeterRequest->id),
+            'meterTypes' => $this->meterAvailabilityService->meterTypesWithAvailability($kwhMeterRequest->id),
         ]);
     }
 

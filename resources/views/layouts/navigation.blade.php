@@ -178,9 +178,11 @@
           <li>
             <a class="dropdown-item" href="{{ route('kwh-meter-request.index') }}">KWH METER REQUESTS</a>
           </li>
+          @canany(['kwh-meter-list', 'kwh-meter-create', 'kwh-meter-edit', 'kwh-meter-delete', 'kwh-meter-assign'])
           <li>
             <a class="dropdown-item" href="{{ route('meters.index') }}">KWH METER INVENTORY</a>
           </li>
+          @endcanany
         </ul>
       </li>
     </ul>
