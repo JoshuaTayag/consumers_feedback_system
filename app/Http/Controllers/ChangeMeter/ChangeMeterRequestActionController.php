@@ -42,7 +42,7 @@ class ChangeMeterRequestActionController extends Controller
             DB::transaction(function () use ($changeMeterRequest, $meter) {
                 $changeMeterRequest->update(['new_meter_no' => $meter->serial_number]);
 
-                $updatedSerialCount = KwhMeterRequestSerialNumber::where('meter_id', $meter->id)
+                $updatedSerialCount = KwhMeterRequestSerialNumber::active()->where('meter_id', $meter->id)
                     ->where('kwh_meter_request_id', $changeMeterRequest->kwh_meter_request_id)
                     ->update([
                         'change_meter_request_id' => $changeMeterRequest->id,

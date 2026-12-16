@@ -88,6 +88,7 @@ class ChangeMeterLookupController extends Controller
                 ->leftJoin('change_meter_requests', 'kwh_meter_request_serial_numbers.change_meter_request_id', '=', 'change_meter_requests.id')
                 ->where('kwh_meter_request_serial_numbers.kwh_meter_request_id', $kwhMeterRequest->id)
                 ->whereNull('kwh_meter_request_serial_numbers.deleted_at')
+                ->whereNull('kwh_meter_request_serial_numbers.returned_at')
                 ->where(function ($query) {
                     $query
                         ->where(function ($linkedQuery) {

@@ -35,7 +35,7 @@ class ChangeMeterStatusResetService
 
             if ($installedMeter) {
                 // Free the kWh meter request serial so the meter can go to another change meter request
-                KwhMeterRequestSerialNumber::where('kwh_meter_request_id', $changeMeterRequest->kwh_meter_request_id)
+                KwhMeterRequestSerialNumber::active()->where('kwh_meter_request_id', $changeMeterRequest->kwh_meter_request_id)
                     ->where('meter_id', $installedMeter->id)
                     ->where('change_meter_request_id', $changeMeterRequest->id)
                     ->update(['status' => 0, 'action_status' => false]);

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ChangeMeter;
+use App\Http\Controllers\Meter;
 use App\Http\Controllers\Pending;
 use App\Http\Controllers\DataManagement\AreaController;
 use App\Http\Controllers\DataManagement\BarangayController;
@@ -197,24 +198,23 @@ Route::group(['middleware' => 'auth'], function () {
   Route::post('edit-material-cost', [App\Http\Controllers\PowerHouse\Warehousing\MaterialRequisitionFormController::class, 'updateItemCost'])->name('updateItemCost');
   Route::delete('delete-material', [App\Http\Controllers\PowerHouse\Warehousing\MaterialRequisitionFormController::class, 'deleteItem'])->name('removeItem');
 
-  // METER MANAGEMENT
-  // Specific routes must come before resource routes to avoid conflicts
-  Route::get('meters/search', [App\Http\Controllers\MeterController::class, 'search'])->name('meters.search');
-  Route::post('meters/validate-serial', [App\Http\Controllers\MeterController::class, 'validateSerialNumber'])->name('meters.validate-serial');
-  Route::post('meters/validate-erc-seal', [App\Http\Controllers\MeterController::class, 'validateErcSeal'])->name('meters.validate-erc-seal');
-  Route::post('meters/validate-leyeco-seal', [App\Http\Controllers\MeterController::class, 'validateLeyecoSeal'])->name('meters.validate-leyeco-seal');
-  Route::post('meters/validate-control-number', [App\Http\Controllers\MeterController::class, 'validateControlNumber'])->name('meters.validate-control-number');
-  Route::get('meters/{id}/audit-logs', [App\Http\Controllers\MeterController::class, 'getAuditLogs'])->name('meters.audit-logs');
-  Route::get('meters/change-meter-requests', [App\Http\Controllers\MeterController::class, 'getChangeMeterRequests'])->name('meters.change-meter-requests');
-  Route::get('meters/kwh-meter-requests', [App\Http\Controllers\MeterController::class, 'getKwhMeterRequests'])->name('meters.kwh-meter-requests');
-  Route::put('meters/{id}/assign', [App\Http\Controllers\MeterController::class, 'assign'])->name('meters.assign');
-  Route::put('meters/{id}/return', [App\Http\Controllers\MeterController::class, 'returnMeter'])->name('meters.return');
-  Route::put('meters/{id}/make-available', [App\Http\Controllers\MeterController::class, 'makeMeterAvailable'])->name('meters.makeAvailable');
-  Route::get('meters/mass-assignment', [App\Http\Controllers\MeterController::class, 'massAssignmentIndex'])->name('meters.massAssignmentIndex');
-  Route::post('meters/mass-assignment/assign', [App\Http\Controllers\MeterController::class, 'massAssignmentAssign'])->name('meters.massAssignmentAssign');
-  Route::get('meters/mass-assignment/assigned-meters', [App\Http\Controllers\MeterController::class, 'massAssignmentGetAssignedMeters'])->name('meters.massAssignmentGetAssignedMeters');
-  Route::delete('meters/mass-assignment/remove', [App\Http\Controllers\MeterController::class, 'massAssignmentRemove'])->name('meters.massAssignmentRemove');
-  Route::resource('meters', App\Http\Controllers\MeterController::class);
+  // METER MANAGEMENT (specific routes before the resource route)
+  Route::get('meters/search', [Meter\MeterController::class, 'search'])->name('meters.search');
+  Route::post('meters/validate-serial', [Meter\MeterController::class, 'checkSerialNumber'])->name('meters.validate-serial');
+  Route::post('meters/validate-erc-seal', [Meter\MeterController::class, 'checkErcSeal'])->name('meters.validate-erc-seal');
+  Route::post('meters/validate-leyeco-seal', [Meter\MeterController::class, 'checkLeyecoSeal'])->name('meters.validate-leyeco-seal');
+  Route::get('meters/{meter}/audit-logs', [Meter\MeterController::class, 'auditLogs'])->name('meters.audit-logs');
+  Route::post('meters/validate-control-number', [Meter\MeterAssignmentController::class, 'validateControlNumber'])->name('meters.validate-control-number');
+  Route::get('meters/change-meter-requests', [Meter\MeterAssignmentController::class, 'changeMeterRequests'])->name('meters.change-meter-requests');
+  Route::get('meters/kwh-meter-requests', [Meter\MeterAssignmentController::class, 'kwhMeterRequests'])->name('meters.kwh-meter-requests');
+  Route::put('meters/{meter}/assign', [Meter\MeterAssignmentController::class, 'assign'])->name('meters.assign');
+  Route::put('meters/{meter}/return', [Meter\MeterAssignmentController::class, 'returnMeter'])->name('meters.return');
+  Route::put('meters/{meter}/make-available', [Meter\MeterAssignmentController::class, 'makeAvailable'])->name('meters.makeAvailable');
+  Route::get('meters/mass-assignment', [Meter\MeterMassAssignmentController::class, 'index'])->name('meters.massAssignmentIndex');
+  Route::post('meters/mass-assignment/assign', [Meter\MeterMassAssignmentController::class, 'assign'])->name('meters.massAssignmentAssign');
+  Route::get('meters/mass-assignment/assigned-meters', [Meter\MeterMassAssignmentController::class, 'assignedMeters'])->name('meters.massAssignmentGetAssignedMeters');
+  Route::delete('meters/mass-assignment/remove', [Meter\MeterMassAssignmentController::class, 'remove'])->name('meters.massAssignmentRemove');
+  Route::resource('meters', Meter\MeterController::class)->except(['create', 'edit']);
 
   // ELECTRICIAN
   Route::resource('electrician', App\Http\Controllers\ElectricianController::class);

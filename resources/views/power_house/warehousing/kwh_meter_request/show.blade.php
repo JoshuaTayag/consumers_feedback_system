@@ -113,7 +113,11 @@
 
       <h5 class="text-primary fw-bold mt-4 mb-2">
         <i class="fas fa-bolt me-2"></i>Meter Serial Numbers
-        <span class="badge bg-primary">{{ $kwhMeterRequest->kwhMeterRequestSerialNumbers->count() }} / {{ $kwhMeterRequest->quantity }}</span>
+        @php($returnedMeterCount = $kwhMeterRequest->kwhMeterRequestSerialNumbers->filter->isReturned()->count())
+        <span class="badge bg-primary">{{ $kwhMeterRequest->kwhMeterRequestSerialNumbers->count() - $returnedMeterCount }} / {{ $kwhMeterRequest->quantity }}</span>
+        @if ($returnedMeterCount > 0)
+          <span class="badge bg-secondary">{{ $returnedMeterCount }} returned to stock</span>
+        @endif
       </h5>
       <div class="table-responsive">
         <table class="table table-striped table-bordered align-middle">
@@ -136,7 +140,12 @@
                 <td>{{ $assignment->meter?->leyeco_seal_number ?? 'N/A' }}</td>
                 <td>{{ $assignment->meter?->erc_seal_number ?? 'N/A' }}</td>
                 <td>{{ $assignment->changeMeterRequest?->control_no ?? 'N/A' }}</td>
-                <td><span class="badge {{ $assignmentStatus['badge'] }}">{{ $assignmentStatus['label'] }}</span></td>
+                <td>
+                  <span class="badge {{ $assignmentStatus['badge'] }}">{{ $assignmentStatus['label'] }}</span>
+                  @if ($assignment->isReturned())
+                    <div class="small text-muted">{{ $assignment->returned_at->format('M d, Y h:i A') }}</div>
+                  @endif
+                </td>
               </tr>
             @empty
               <tr><td colspan="6" class="text-center text-muted">No meters assigned yet.</td></tr>

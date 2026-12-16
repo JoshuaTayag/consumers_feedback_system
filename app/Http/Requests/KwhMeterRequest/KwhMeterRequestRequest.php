@@ -3,7 +3,7 @@
 namespace App\Http\Requests\KwhMeterRequest;
 
 use App\Models\KwhMeterRequest;
-use App\Services\ChangeMeterService;
+use App\Services\Meter\MeterAvailabilityService;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -79,8 +79,8 @@ class KwhMeterRequestRequest extends FormRequest
     /** Same availability the form shows next to each meter type. */
     private function checkMeterAvailability(Validator $validator): void
     {
-        $meterType = app(ChangeMeterService::class)
-            ->getMeterTypesWithAvailability(null, $this->editedKwhMeterRequest()?->id)
+        $meterType = app(MeterAvailabilityService::class)
+            ->meterTypesWithAvailability($this->editedKwhMeterRequest()?->id)
             ->firstWhere('id', (int) $this->input('meter_code_id'));
 
         $availableCount = max(0, (int) ($meterType?->available_count ?? 0));

@@ -114,6 +114,12 @@ class KwhMeterRequest extends Model implements Auditable
         return $this->hasMany(KwhMeterRequestSerialNumber::class, 'kwh_meter_request_id');
     }
 
+    /** Assignments that still hold their meter (not returned to stock). */
+    public function activeMeterAssignments()
+    {
+        return $this->kwhMeterRequestSerialNumbers()->active();
+    }
+
     public function changeMeterRequests()
     {
         return $this->hasMany(ChangeMeterRequest::class, 'kwh_meter_request_id');
@@ -162,6 +168,7 @@ class KwhMeterRequest extends Model implements Auditable
     {
         $assignedCount = $this->kwhMeterRequestSerialNumbers()
             ->whereNull('deleted_at')
+            ->active()
             ->where(function ($query) {
                 $query->whereNotNull('change_meter_request_id')
                     ->where(function ($query) {
@@ -186,7 +193,10 @@ class KwhMeterRequest extends Model implements Auditable
             ? $this->kwhMeterRequestSerialNumbers
             : $this->kwhMeterRequestSerialNumbers()->get();
 
-        $liquidatedCount = $assignments->where('status', self::ASSIGNMENT_LIQUIDATED)->count();
+        // A meter returned to stock is accounted for, like a liquidated one.
+        $liquidatedCount = $assignments
+            ->filter(fn (KwhMeterRequestSerialNumber $assignment) => $assignment->isReturned() || (int) $assignment->status === self::ASSIGNMENT_LIQUIDATED)
+            ->count();
         $unliquidatedCount = $assignments->count() - $liquidatedCount;
 
         return [
