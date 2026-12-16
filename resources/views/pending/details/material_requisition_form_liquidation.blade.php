@@ -38,7 +38,7 @@
                                 <tr>
                                     <th class="text-nowrap">MRV / SERIV:</th>
                                     <td>
-                                        @forelse ($materialRequisitionForm->mrf_liquidations as $liquidationDocument)
+                                        @forelse ($materialRequisitionForm->references as $liquidationDocument)
                                             <span class="badge bg-info text-dark">{{ $liquidationDocument->type }}# {{ $liquidationDocument->type_number }}</span>
                                         @empty
                                             None

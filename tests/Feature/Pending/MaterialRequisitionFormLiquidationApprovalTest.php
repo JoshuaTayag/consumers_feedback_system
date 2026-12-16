@@ -3,10 +3,10 @@
 namespace Tests\Feature\Pending;
 
 use App\Models\MaterialRequisitionForm;
-use App\Models\MaterialRequisitionFormItems;
 use App\Models\Pending;
 use App\Models\User;
 use App\Services\MaterialRequisitionForm\MaterialRequisitionFormPendingService;
+use Illuminate\Http\UploadedFile;
 use Tests\Concerns\ActsAsUserWithPermissions;
 use Tests\Concerns\CreatesMaterialRequisitionForms;
 use Tests\DatabaseTestCase;
@@ -25,17 +25,20 @@ class MaterialRequisitionFormLiquidationApprovalTest extends DatabaseTestCase
             'requested_id' => $requester->id,
             'status' => MaterialRequisitionForm::STATUS_FOR_LIQUIDATION,
         ]);
-        $requisitionItem = new MaterialRequisitionFormItems;
-        $requisitionItem->forceFill(['material_requisition_form_id' => $materialRequisitionForm->id, 'item_id' => '1', 'quantity' => 5, 'unit_cost' => 10])->save();
+        if ((int) $materialRequisitionForm->requested_id !== $requester->id) {
+            $materialRequisitionForm->forceFill(['requested_id' => $requester->id])->save();
+        }
+        $this->useTemporaryImageFolder();
+        $requisitionItem = $materialRequisitionForm->items()->first() ?? $this->addRequisitionItem($materialRequisitionForm);
 
         $response = $this->put(route('mrfLiquidationCreate', $materialRequisitionForm->id), [
-            'item_ids' => [$requisitionItem->id],
-            'used_quantity' => [4],
+            'used_quantity' => [$requisitionItem->id => 4],
             'date_acted' => '2026-12-01',
             'date_finished' => '2026-12-02',
             'lineman' => 'J. DELA CRUZ',
             'remarks' => 'Done',
             'mcrt_no' => 'MCRT-1',
+            'image_path' => [UploadedFile::fake()->image('after.jpg', 800, 600)],
         ]);
 
         return [$materialRequisitionForm->refresh(), $response];
@@ -135,7 +138,7 @@ class MaterialRequisitionFormLiquidationApprovalTest extends DatabaseTestCase
         $waitingRequest = $this->createMaterialRequisitionForm();
         $waitingConfirmation = $this->createMaterialRequisitionForm(['status' => MaterialRequisitionForm::STATUS_LIQUIDATED, 'liquidated_id' => User::factory()->create()->id]);
         $waitingAudit = $this->createMaterialRequisitionForm(['status' => MaterialRequisitionForm::STATUS_LIQUIDATION_CONFIRMED, 'confirmed_by' => User::factory()->create()->id]);
-        $this->createMaterialRequisitionForm(['status' => MaterialRequisitionForm::STATUS_APPROVED]);
+        $this->createMaterialRequisitionForm(['status' => MaterialRequisitionForm::STATUS_FOR_LIQUIDATION]);
 
         // Without the approver ids, only the request gets its row; the liquidations are reported as skipped.
         // Cleared here so ids set in a local .env don't change the result.

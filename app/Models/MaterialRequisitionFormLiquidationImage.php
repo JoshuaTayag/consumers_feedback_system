@@ -4,13 +4,17 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/** A photo of an MRF: type BEFORE (sent with the request) or AFTER (sent with the liquidation). */
 class MaterialRequisitionFormLiquidationImage extends Model
 {
     use HasFactory;
 
-    public function materialRequisitionForm()
+    protected $fillable = ['user_id', 'material_requisition_form_id', 'image_path', 'type'];
+
+    public function materialRequisitionForm(): BelongsTo
     {
-        return $this->belongsTo(MaterialRequisitionForm::class, 'material_requisition_form_id', 'id');
-    }   
+        return $this->belongsTo(MaterialRequisitionForm::class);
+    }
 }

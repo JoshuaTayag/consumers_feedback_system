@@ -2,49 +2,44 @@
 
 @section('content')
 <div class="container">
-  <div class="card">
-    <div class="card-header">
-      <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2">
-        <span class="fs-3">Feeder Management</span>
-        <div class="d-flex flex-wrap gap-2">
-          <a class="btn btn-success" href="{{ route('feeders.create') }}">Create New Feeder</a>
-        </div>
-      </div>
-    </div>
-    <div class="card-body">
-      <div class="table-responsive">
-        <table class="table table-bordered align-middle">
+  <x-list.card title="Feeder Management" icon="fa-bolt" :paginator="$feeders">
+    <x-slot:actions>
+      <a class="btn btn-success btn-sm" href="{{ route('feeders.create') }}"><i class="fas fa-plus"></i> Create New Feeder</a>
+    </x-slot:actions>
+
+    <div class="table-responsive">
+      <table class="table table-hover align-middle">
+        <thead>
           <tr>
             <th>Area</th>
             <th>Feeder</th>
             <th>Coverage</th>
-            <th class="text-nowrap">Action</th>
+            <th class="text-center">Actions</th>
           </tr>
+        </thead>
+        <tbody>
           @forelse ($feeders as $feeder)
             <tr>
               <td class="text-nowrap">{{ $feeder->area?->name }}</td>
-              <td>{{ $feeder->feeder_name }}</td>
+              <td class="fw-bold">{{ $feeder->feeder_name }}</td>
               <td>{{ $feeder->coverage_name }}</td>
               <td>
-                <div class="d-flex flex-wrap gap-1">
-                  <a class="btn btn-primary" href="{{ route('feeders.edit', $feeder) }}">Edit</a>
+                <div class="list-actions">
+                  <a class="btn btn-sm btn-outline-warning" href="{{ route('feeders.edit', $feeder) }}" title="Edit"><i class="fas fa-edit"></i></a>
                   <form method="POST" action="{{ route('feeders.destroy', $feeder) }}" data-delete-confirmation="Feeder" data-record-name="{{ $feeder->feeder_name }}">
                     @csrf
                     @method('DELETE')
-                    <button type="submit" class="btn btn-danger">Delete</button>
+                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete"><i class="fas fa-trash"></i></button>
                   </form>
                 </div>
               </td>
             </tr>
           @empty
-            <tr>
-              <td colspan="4" class="text-center text-muted">No feeders found.</td>
-            </tr>
+            <x-list.empty-row colspan="4" message="No feeders found." />
           @endforelse
-        </table>
-      </div>
-      <div id="pagination">{{ $feeders->links() }}</div>
+        </tbody>
+      </table>
     </div>
-  </div>
+  </x-list.card>
 </div>
 @endsection

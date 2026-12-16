@@ -2,49 +2,44 @@
 
 @section('content')
 <div class="container">
-  <div class="card">
-    <div class="card-header">
-      <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2">
-        <span class="fs-3">Area Management</span>
-        <div class="d-flex flex-wrap gap-2">
-          <a class="btn btn-success" href="{{ route('areas.create') }}">Create New Area</a>
-        </div>
-      </div>
-    </div>
-    <div class="card-body">
-      <div class="table-responsive">
-        <table class="table table-bordered align-middle">
+  <x-list.card title="Area Management" icon="fa-map" :paginator="$areas">
+    <x-slot:actions>
+      <a class="btn btn-success btn-sm" href="{{ route('areas.create') }}"><i class="fas fa-plus"></i> Create New Area</a>
+    </x-slot:actions>
+
+    <div class="table-responsive">
+      <table class="table table-hover align-middle">
+        <thead>
           <tr>
             <th>No</th>
             <th>Name</th>
             <th>Feeders</th>
-            <th class="text-nowrap">Action</th>
+            <th class="text-center">Actions</th>
           </tr>
+        </thead>
+        <tbody>
           @forelse ($areas as $area)
             <tr>
               <td>{{ $areas->firstItem() + $loop->index }}</td>
-              <td class="text-nowrap">{{ $area->name }}</td>
+              <td class="fw-bold text-nowrap">{{ $area->name }}</td>
               <td>{{ $area->feeders->pluck('feeder_name')->implode(', ') }}</td>
               <td>
-                <div class="d-flex flex-wrap gap-1">
-                  <a class="btn btn-primary" href="{{ route('areas.edit', $area) }}">Edit</a>
+                <div class="list-actions">
+                  <a class="btn btn-sm btn-outline-warning" href="{{ route('areas.edit', $area) }}" title="Edit"><i class="fas fa-edit"></i></a>
                   <form method="POST" action="{{ route('areas.destroy', $area) }}" data-delete-confirmation="Area" data-record-name="{{ $area->name }}">
                     @csrf
                     @method('DELETE')
-                    <button type="submit" class="btn btn-danger">Delete</button>
+                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete"><i class="fas fa-trash"></i></button>
                   </form>
                 </div>
               </td>
             </tr>
           @empty
-            <tr>
-              <td colspan="4" class="text-center text-muted">No areas found.</td>
-            </tr>
+            <x-list.empty-row colspan="4" message="No areas found." />
           @endforelse
-        </table>
-      </div>
-      <div id="pagination">{{ $areas->links() }}</div>
+        </tbody>
+      </table>
     </div>
-  </div>
+  </x-list.card>
 </div>
 @endsection

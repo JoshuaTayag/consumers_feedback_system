@@ -2,55 +2,50 @@
 
 namespace App\Models\DataManagement;
 
+use DB;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use DB;
 
 class StockedItem extends Model
 {
-  use HasFactory;
+    use HasFactory;
 
-  public function structure_item()
-  {
-    return $this->belongsTo('App\Models\DataManagement\StructureItem');
-  }
+    public function structure_item()
+    {
+        return $this->belongsTo('App\Models\DataManagement\StructureItem');
+    }
 
-  public function temp_mrf()
-  {
-    return $this->belongsTo('App\Models\DataManagement\StructureItem');
-  }
+    public function temp_mrf()
+    {
+        return $this->belongsTo('App\Models\DataManagement\StructureItem');
+    }
 
-  public function temp_structure()
-  {
-    return $this->belongsTo('App\Models\Temporary\TemporaryStructureItem');
-  }
+    public function temp_structure()
+    {
+        return $this->belongsTo('App\Models\Temporary\TemporaryStructureItem');
+    }
 
-  public function mrf_item()
-  {
-    return $this->belongsTo('App\Models\MaterialRequisitionFormItems');
-  }
+    public function mrf_item()
+    {
+        return $this->belongsTo('App\Models\MaterialRequisitionFormItems');
+    }
 
-  public function mcrt_item()
-  {
-    return $this->belongsTo('App\Models\MaterialRequisitionFormMcrtDetails');
-  }
+    public function getUnitNameAttribute()
+    {
+        // $user = User::where('id', )
+        //     ->get();
+        $items = DB::connection('prismWarehouseConnection')->table('unit')->where('id', $this->unit_id)->select('name')->get();
 
-  public function mst_item()
-  {
-    return $this->belongsTo('App\Models\MaterialRequisitionFormMstDetails');
-  }
+        return $items->isNotEmpty() ? $items[0]->name : null;
+    }
 
-  public function getUnitNameAttribute()
-  {
-    // $user = User::where('id', )
-    //     ->get();
-    $items = DB::connection('prismWarehouseConnection')->table('unit')->where('id', $this->unit_id)->select('name')->get();
-    return $items->isNotEmpty() ? $items[0]->name : null;
-  }
+    protected $connection = 'prismWarehouseConnection';
 
-  protected $connection = 'prismWarehouseConnection';
-  protected $table = 'item';
-  protected $primaryKey = 'id';
-  protected $keyType = 'string'; // Tell Laravel the primary key is a string (UUID)
-  public $incrementing = false;
+    protected $table = 'item';
+
+    protected $primaryKey = 'id';
+
+    protected $keyType = 'string'; // Tell Laravel the primary key is a string (UUID)
+
+    public $incrementing = false;
 }

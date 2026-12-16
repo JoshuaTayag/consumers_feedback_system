@@ -47,6 +47,7 @@ class PermissionTableSeeder extends Seeder
             'material-requisition-form-create',
             'material-requisition-form-edit',
             'material-requisition-form-delete',
+            'material-requisition-form-process',
 
             'electrician-list',
             'electrician-create',

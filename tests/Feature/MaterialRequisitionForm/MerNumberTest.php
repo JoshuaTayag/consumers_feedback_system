@@ -4,7 +4,6 @@ namespace Tests\Feature\MaterialRequisitionForm;
 
 use App\Models\DataManagement\Municipality;
 use App\Models\MaterialRequisitionForm;
-use App\Models\User;
 use App\Services\MaterialRequisitionForm\MerNumberGenerator;
 use Illuminate\Support\Facades\DB;
 use Tests\Concerns\ActsAsUserWithPermissions;
@@ -47,15 +46,10 @@ class MerNumberTest extends DatabaseTestCase
     public function test_saving_an_mrf_shows_its_mer_number(): void
     {
         $this->travelTo('2026-05-10 09:00:00');
-        $this->actingAsUserWithPermissions(['material-requisition-form-create']);
+        $this->useTemporaryImageFolder();
+        $requester = $this->actingAsUserWithPermissions(['material-requisition-form-create']);
 
-        $this->post(route('material-requisition-form.store'), [
-            'project_name' => 'LINE EXTENSION',
-            'approved_by' => User::factory()->create()->id,
-            'area_id' => 1,
-            'district' => 1,
-            'municipality' => 1,
-        ])->assertSessionHas('success', 'Record Successfully Created!<br>MER No. 26-00001');
+        $this->post(route('material-requisition-form.store'), $this->validMaterialRequisitionFormInput($requester))->assertSessionHas('success', 'Record Successfully Created!<br>MER No. 26-00001');
     }
 
     public function test_backfill_keeps_the_old_numbers_and_continues_after_them(): void
@@ -96,7 +90,7 @@ class MerNumberTest extends DatabaseTestCase
         $this->createMaterialRequisitionForm(['requested_id' => $requester->id, 'project_name' => 'FIRST PROJECT']);
         $this->createMaterialRequisitionForm(['requested_id' => $requester->id, 'project_name' => 'SECOND PROJECT']);
 
-        $this->get(route('fetchMaterialRequisitionRecords', ['project_name' => '26-00002']), ['X-Requested-With' => 'XMLHttpRequest'])
+        $this->get(route('material-requisition-form.index', ['search' => '26-00002']))
             ->assertOk()
             ->assertSee('SECOND PROJECT')
             ->assertDontSee('FIRST PROJECT');

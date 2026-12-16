@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('styles')
+@section('style')
 <style>
 /* Mobile-specific enhancements */
 @media (max-width: 767.98px) {
@@ -37,112 +37,49 @@
 
 @section('content')
 
-<div class="container-fluid px-2 px-md-3">
-  <div class="row justify-content-center">
-    <div class="col-12">
-      <div class="card shadow-sm">
-        <div class="card-header bg-primary text-white">
-          <div class="row align-items-center g-2">
-              <div class="col-8 col-md-6">
-                  <h4 class="mb-0 fs-5 fs-md-4">
-                      <i class="fas fa-clock me-2"></i>Pending Requests
-                  </h4>
-              </div>
-              <div class="col-4 col-md-6 text-end">
-                  <button type="button" class="btn btn-light btn-sm" onclick="refreshPage()">
-                      <i class="fas fa-sync-alt d-md-none"></i>
-                      <span class="d-none d-md-inline"><i class="fas fa-sync-alt"></i> Refresh</span>
-                  </button>
-              </div>
-          </div>
+<div class="container">
+  <x-list.card title="Pending Requests" icon="fa-clock" :paginator="$pendings">
+    <x-slot:actions>
+      <button type="button" class="btn btn-outline-secondary btn-sm" onclick="refreshPage()"><i class="fas fa-sync-alt"></i> Refresh</button>
+    </x-slot:actions>
+
+    <x-slot:filters>
+      @php
+        $isFiltered = request()->filled('search') || request()->filled('status');
+      @endphp
+      <x-list.search :action="route('pending.index')" :value="request('search')" placeholder="Transaction, reference no. or requester"
+                     :clear-url="route('pending.index')" :is-filtered="$isFiltered">
+        <div class="col-8 col-md-3 col-lg-2">
+          <select class="form-select" name="status" onchange="this.form.submit()" aria-label="Status">
+            <option value="">All status</option>
+            <option value="0" @selected(request('status') === '0')>Pending</option>
+            <option value="1" @selected(request('status') === '1')>Approved</option>
+            <option value="2" @selected(request('status') === '2')>Disapproved</option>
+          </select>
         </div>
-        <div class="card-body">
-            <!-- Search and Filter Form -->
-            <form method="GET" action="{{ route('pending.index') }}" class="mb-3 mb-md-4">
-                <div class="row g-2">
-                    <div class="col-12 col-md-6">
-                        <div class="input-group">
-                            <span class="input-group-text"><i class="fas fa-search"></i></span>
-                            <input type="text" class="form-control" name="search" 
-                                   placeholder="Search transactions..."
-                                   value="{{ request('search') }}">
-                            <button class="btn btn-primary" type="submit">
-                                <i class="fas fa-search d-md-none"></i>
-                                <span class="d-none d-md-inline"><i class="fas fa-search"></i> Search</span>
-                            </button>
-                        </div>
-                    </div>
-                    <div class="col-12 col-sm-6 col-md-3">
-                        <select class="form-select" name="status" onchange="this.form.submit()">
-                            <option value="">All Status</option>
-                            <option value="0" {{ request('status') == '0' ? 'selected' : '' }}>Pending</option>
-                            <option value="1" {{ request('status') == '1' ? 'selected' : '' }}>Approved</option>
-                            <option value="2" {{ request('status') == '2' ? 'selected' : '' }}>Disapproved</option>
-                        </select>
-                    </div>
-                    <div class="col-12 col-sm-6 col-md-3">
-                        @if(request('search') || request('status'))
-                            <a href="{{ route('pending.index') }}" class="btn btn-outline-secondary w-100" title="Clear All Filters">
-                                <i class="fas fa-times"></i> Clear All
-                            </a>
-                        @endif
-                    </div>
-                </div>
-            </form>
+      </x-list.search>
 
-            <!-- Search Results Indicator -->
-            @if(request('search') || request('status'))
-                <div class="alert alert-info mb-3">
-                    <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-2">
-                        <div class="w-100 w-md-auto">
-                            <i class="fas fa-filter"></i> 
-                            <strong>Active Filters:</strong>
-                            <div class="mt-1">
-                                @if(request('search'))
-                                    <span class="d-inline-block">Search: "<em>{{ request('search') }}</em>"</span>
-                                @endif
-                                @if(request('status'))
-                                    @if(request('search')) <span class="d-none d-md-inline">|</span> @endif
-                                    <span class="d-block d-md-inline mt-1 mt-md-0">
-                                        Status: <span class="badge bg-primary">
-                                            @if(request('status') == '0')
-                                                Pending
-                                            @elseif(request('status') == '1')
-                                                Approved
-                                            @elseif(request('status') == '2')
-                                                Disapproved
-                                            @else
-                                                {{ request('status') }}
-                                            @endif
-                                        </span>
-                                    </span>
-                                @endif
-                                <small class="text-muted d-block mt-1">
-                                    ({{ $pendings->total() }} {{ Str::plural('result', $pendings->total()) }} found)
-                                </small>
-                            </div>
-                        </div>
-                        <a href="{{ route('pending.index') }}" class="btn btn-sm btn-outline-secondary w-100 w-md-auto">
-                            <i class="fas fa-times"></i> Clear All Filters
-                        </a>
-                    </div>
-                </div>
-            @endif
+      @if ($isFiltered)
+        <p class="text-muted small mt-2 mb-0">
+          {{ $pendings->total() }} {{ Str::plural('result', $pendings->total()) }}
+          @if (request()->filled('search')) for "<em>{{ request('search') }}</em>" @endif
+          @if (request()->filled('status')) &middot; {{ [0 => 'Pending', 1 => 'Approved', 2 => 'Disapproved'][(int) request('status')] ?? '' }} @endif
+        </p>
+      @endif
+    </x-slot:filters>
 
-            <div class="row">
-              <div class="col-12">
                 <!-- Desktop Table View -->
                 <div class="table-responsive d-none d-md-block">
                     <table class="table table-hover align-middle">
-                      <thead class="table-dark">
+                      <thead>
                         <tr>
-                          <th><i class="fas fa-hashtag"></i> No.</th>
-                          <th><i class="fas fa-exchange-alt"></i> Transaction</th>
-                          <th><i class="fas fa-barcode"></i> Reference No.</th>
-                          <th><i class="fas fa-flag"></i> Status</th>
-                          <th><i class="fas fa-user"></i> Requested By</th>
-                          <th><i class="fas fa-calendar"></i> Date</th>
-                          <th class="text-center"><i class="fas fa-cog"></i> Action</th>
+                          <th>No.</th>
+                          <th>Transaction</th>
+                          <th>Reference No.</th>
+                          <th>Status</th>
+                          <th>Requested By</th>
+                          <th class="d-none d-lg-table-cell">Date</th>
+                          <th class="text-center">Actions</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -158,11 +95,12 @@
                             <td>
                                 @php
                                     $statusValue = (int) $pending->status;
+                                    $completesThroughForm = in_array($pending->transaction, $formTransactions, true);
                                     
                                     if ($statusValue === 1) {
                                         $statusClass = 'bg-success';
                                         $statusIcon = 'fas fa-check me-1';
-                                        $statusText = 'Approved';
+                                        $statusText = $completesThroughForm ? 'Processed' : 'Approved';
                                     } elseif ($statusValue === 2) {
                                         $statusClass = 'bg-danger';
                                         $statusIcon = 'fas fa-times me-1';
@@ -178,47 +116,31 @@
                                 </span>
                             </td>
                             <td>{{ $pendingSummaries[$pending->id]['requester'] ?? 'N/A' }}</td>
-                            <td>
+                            <td class="d-none d-lg-table-cell">
                                 <small class="text-muted">{{ $pending->created_at->format('M d, Y H:i') }}</small>
                             </td>
-                            <td class="text-center">
-                              <div class="d-flex gap-2 justify-content-center">
-                                  <button type="button" class="btn btn-info btn-sm" onclick="openDetailsModal('{{ route('pending.details', $pending->id) }}', '{{ $pending->transaction }}')">
-                                      <i class="fas fa-eye"></i> View
+                            <td>
+                              <div class="list-actions">
+                                  <button type="button" class="btn btn-sm btn-outline-primary" onclick="openDetailsModal('{{ route('pending.details', $pending->id) }}', '{{ $pending->transaction }}')" title="View">
+                                      <i class="fas fa-eye"></i>
                                   </button>
-                                  @if($pending->status == 0 || $pending->status === null)
-                                      <button type="button" class="btn btn-success btn-sm" 
-                                              onclick="confirmApproval({{ $pending->id }})" 
-                                              title="Approve">
+                                  @if(($pending->status == 0 || $pending->status === null) && $completesThroughForm)
+                                      <button type="button" class="btn btn-sm btn-primary" onclick="openDetailsModal('{{ route('pending.details', $pending->id) }}', '{{ $pending->transaction }}')" title="Process">
+                                          <i class="fas fa-cogs"></i> Process
+                                      </button>
+                                  @elseif($pending->status == 0 || $pending->status === null)
+                                      <button type="button" class="btn btn-sm btn-outline-success" onclick="confirmApproval({{ $pending->id }})" title="Approve">
                                           <i class="fas fa-check"></i>
                                       </button>
-                                      <button type="button" class="btn btn-danger btn-sm" 
-                                              onclick="confirmDisapproval({{ $pending->id }})" 
-                                              title="Disapprove">
+                                      <button type="button" class="btn btn-sm btn-outline-danger" onclick="confirmDisapproval({{ $pending->id }})" title="Disapprove">
                                           <i class="fas fa-times"></i>
                                       </button>
-                                  @else
-                                      <span class="badge bg-secondary">
-                                          <i class="fas fa-check-circle"></i> Processed
-                                      </span>
                                   @endif
                               </div>
-                            </td> 
+                            </td>
                           </tr>
                         @empty
-                            <tr>
-                                <td colspan="7" class="text-center py-4">
-                                    <div class="text-muted">
-                                        <i class="fas fa-inbox fa-3x mb-3"></i>
-                                        <p>No pending transactions found.</p>
-                                        @if(request('search') || request('status'))
-                                            <a href="{{ route('pending.index') }}" class="btn btn-outline-primary btn-sm">
-                                                <i class="fas fa-times"></i> Clear Filters
-                                            </a>
-                                        @endif
-                                    </div>
-                                </td>
-                            </tr>
+                            <x-list.empty-row colspan="7" message="No pending transactions found." />
                         @endforelse
                       </tbody>
                     </table>
@@ -229,11 +151,12 @@
                     @forelse($pendings as $pending)
                         @php
                             $statusValue = (int) $pending->status;
+                            $completesThroughForm = in_array($pending->transaction, $formTransactions, true);
                             
                             if ($statusValue === 1) {
                                 $statusClass = 'bg-success';
                                 $statusIcon = 'fas fa-check me-1';
-                                $statusText = 'Approved';
+                                $statusText = $completesThroughForm ? 'Processed' : 'Approved';
                             } elseif ($statusValue === 2) {
                                 $statusClass = 'bg-danger';
                                 $statusIcon = 'fas fa-times me-1';
@@ -273,7 +196,12 @@
                                             onclick="openDetailsModal('{{ route('pending.details', $pending->id) }}', '{{ $pending->transaction }}')">
                                         <i class="fas fa-eye"></i> View Details
                                     </button>
-                                    @if($pending->status == 0 || $pending->status === null)
+                                    @if(($pending->status == 0 || $pending->status === null) && $completesThroughForm)
+                                        <button type="button" class="btn btn-primary btn-sm"
+                                                onclick="openDetailsModal('{{ route('pending.details', $pending->id) }}', '{{ $pending->transaction }}')">
+                                            <i class="fas fa-cogs"></i> Process
+                                        </button>
+                                    @elseif($pending->status == 0 || $pending->status === null)
                                         <div class="btn-group" role="group">
                                             <button type="button" class="btn btn-success btn-sm" 
                                                     onclick="confirmApproval({{ $pending->id }})">
@@ -295,38 +223,13 @@
                             </div>
                         </div>
                     @empty
-                        <div class="text-center py-5">
-                            <i class="fas fa-inbox fa-3x mb-3 text-muted"></i>
-                            <p class="text-muted">No pending transactions found.</p>
-                            @if(request('search') || request('status'))
-                                <a href="{{ route('pending.index') }}" class="btn btn-outline-primary btn-sm">
-                                    <i class="fas fa-times"></i> Clear Filters
-                                </a>
-                            @endif
+                        <div class="text-center py-4 text-muted">
+                            <i class="fas fa-inbox fa-2x mb-2 d-block"></i>No pending transactions found.
                         </div>
                     @endforelse
                 </div>
 
-                <!-- Pagination -->
-                @if($pendings->hasPages())
-                    <div class="d-flex flex-column flex-md-row justify-content-between align-items-center mt-3 gap-2">
-                        <div class="order-2 order-md-1">
-                            <small class="text-muted">
-                                Showing {{ $pendings->firstItem() ?? 0 }} to {{ $pendings->lastItem() ?? 0 }} 
-                                of {{ $pendings->total() }} {{ Str::plural('result', $pendings->total()) }}
-                            </small>
-                        </div>
-                        <div class="order-1 order-md-2">
-                            {{ $pendings->links() }}
-                        </div>
-                    </div>
-                @endif
-              </div>
-            </div>
-        </div>
-      </div>
-    </div>
-  </div>
+  </x-list.card>
 
   <!-- Details Modal -->
   <div class="modal fade" id="detailsModal" tabindex="-1" aria-labelledby="detailsModalLabel" aria-hidden="true">
@@ -361,6 +264,8 @@
 @endsection
 
 @section('script')
+{{-- Used by forms inside the details popup (e.g. MRF processing). --}}
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 <script>
 // Global function declarations (accessible to onclick events)
 window.confirmApproval = function(pendingId) {

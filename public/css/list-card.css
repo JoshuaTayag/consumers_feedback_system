@@ -1,0 +1,65 @@
+/* Shared list page card (resources/views/components/list/card.blade.php).
+   Colours follow the app's teal palette (see ui-form-design.css). */
+.list-card {
+  --list-header-bg: #ECFEFF;
+  --list-header-text: #164E63;
+  --list-header-accent: #0891B2;
+  --list-table-head-bg: #F1F5F9;
+  --list-table-head-text: #334155;
+  --list-table-head-border: #E2E8F0;
+}
+
+.list-card .list-card-header {
+  background-color: var(--list-header-bg);
+  color: var(--list-header-text);
+  border-bottom: 2px solid var(--list-header-accent);
+  padding: .75rem 1.25rem;
+}
+.list-card .list-card-title {
+  color: var(--list-header-text);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+.list-card .list-card-title i { color: var(--list-header-accent); }
+
+.list-card-filters { margin-bottom: 1rem; }
+
+.list-card .table { margin-bottom: 0; }
+.list-card .table > thead > tr > th {
+  --bs-table-bg: var(--list-table-head-bg);
+  --bs-table-color: var(--list-table-head-text);
+  background-color: var(--list-table-head-bg) !important; /* beats the global "thead tr th" rule in layouts/app.blade.php */
+  color: var(--list-table-head-text) !important;
+  font-size: .8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+  border-bottom: 2px solid var(--list-table-head-border);
+}
+
+.list-card-footer { margin-top: 1rem; }
+.list-card-footer .pagination,
+.list-card-footer nav p { margin-bottom: 0; }
+
+/* Row action buttons. */
+.list-actions { display: flex; flex-wrap: wrap; gap: .25rem; justify-content: center; }
+.list-actions form { display: inline; margin: 0; }
+
+/* Dark mode (dark-mode.css sets card headers and headings with !important). */
+[data-theme="dark"] .list-card {
+  --list-header-bg: #16333D;
+  --list-header-text: #67E8F9;
+  --list-header-accent: #22D3EE;
+  --list-table-head-bg: #1F2937;
+  --list-table-head-text: #CBD5E1;
+  --list-table-head-border: #374151;
+}
+[data-theme="dark"] .list-card .list-card-header {
+  background-color: var(--list-header-bg) !important;
+  border-color: var(--list-header-accent) !important;
+}
+[data-theme="dark"] .list-card .list-card-title { color: var(--list-header-text) !important; }
+[data-theme="dark"] .list-card .table > thead > tr > th {
+  background-color: var(--list-table-head-bg) !important;
+  color: var(--list-table-head-text) !important;
+  border-color: var(--list-table-head-border) !important;
+}

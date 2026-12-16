@@ -151,16 +151,20 @@
         </tr>
       </thead>
       <tbody>
-        @foreach($datas['without_wo'] as $index => $data)
+        @forelse($reportRows['without_work_order'] as $reportRow)
           <tr>
-            <td>{{ $data->user_requested->name }}</td>
-            <td>{{ $all_request = $data->total_pending }}</td>
-            <td>{{ $all_liquidated = $data->user_requested->requested_mrf->where('status', 11)->where('with_wo', null)->count() }}</td>
-            <td>{{ $all_unliquidated = $data->user_requested->requested_mrf->where('status', '<', 11)->where('with_wo', null)->count() }}</td>
-            <td>{{ $all_cancelled = $data->user_requested->requested_mrf->where('status', 4)->where('with_wo', null)->count() }}</td>
-            <td>{{ round(($all_request - ($all_liquidated + $all_cancelled)) / $all_request * 100) }}</td>
+            <td>{{ $reportRow['requester'] }}</td>
+            <td>{{ $reportRow['total'] }}</td>
+            <td>{{ $reportRow['liquidated'] }}</td>
+            <td>{{ $reportRow['unliquidated'] }}</td>
+            <td>{{ $reportRow['disapproved'] }}</td>
+            <td>{{ $reportRow['unliquidated_percent'] }}</td>
           </tr>
-        @endforeach
+        @empty
+          <tr>
+            <td colspan="6" style="text-align: center;">No requests.</td>
+          </tr>
+        @endforelse
       </tbody>
     </table>
    
@@ -188,16 +192,20 @@
         </tr>
       </thead>
       <tbody>
-        @foreach($datas['with_wo'] as $index => $data)
+        @forelse($reportRows['with_work_order'] as $reportRow)
           <tr>
-            <td>{{ $data->user_requested->name }}</td>
-            <td>{{ $all_request = $data->total_pending }}</td>
-            <td>{{ $all_liquidated = $data->user_requested->requested_mrf->where('status', 11)->where('with_wo', '<>', null)->count() }}</td>
-            <td>{{ $all_unliquidated = $data->user_requested->requested_mrf->where('status', '<', 11)->where('with_wo', '<>', null)->count() }}</td>
-            <td>{{ $all_cancelled = $data->user_requested->requested_mrf->where('status', 4)->where('with_wo', '<>', null)->count() }}</td>
-            <td>{{ round(($all_request - ($all_liquidated + $all_cancelled)) / $all_request * 100) }}</td>
+            <td>{{ $reportRow['requester'] }}</td>
+            <td>{{ $reportRow['total'] }}</td>
+            <td>{{ $reportRow['liquidated'] }}</td>
+            <td>{{ $reportRow['unliquidated'] }}</td>
+            <td>{{ $reportRow['disapproved'] }}</td>
+            <td>{{ $reportRow['unliquidated_percent'] }}</td>
           </tr>
-        @endforeach
+        @empty
+          <tr>
+            <td colspan="6" style="text-align: center;">No requests.</td>
+          </tr>
+        @endforelse
       </tbody>
     </table>
   </div>

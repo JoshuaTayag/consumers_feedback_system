@@ -3,8 +3,6 @@
 @section('style')
 <style>
   .meter-stat-card .stat-value { font-size: 2rem; font-weight: 700; line-height: 1.1; }
-  .meter-actions { display: flex; flex-wrap: wrap; gap: .25rem; justify-content: center; }
-  .meter-actions form { display: inline; }
   .live-check { font-size: .85rem; min-height: 1.1rem; }
   .live-check.is-ok { color: #198754; }
   .live-check.is-taken { color: #dc3545; }
@@ -62,31 +60,19 @@
     </div>
   </div>
 
-  <div class="card shadow-sm">
-    <div class="card-header bg-primary text-white">
-      <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center">
-        <h4 class="mb-0"><i class="fas fa-tachometer-alt"></i> kWh Meter Inventory</h4>
-        <div class="d-flex flex-wrap gap-2">
-          @if ($canAssign)
-            <a class="btn btn-light btn-sm" href="{{ route('meters.massAssignmentIndex') }}"><i class="fas fa-tasks"></i> Mass Assignment</a>
-          @endif
-          @if ($canCreate)
-            <button type="button" class="btn btn-success btn-sm" onclick="openMeterModal()"><i class="fas fa-plus"></i> Add Meter</button>
-          @endif
-        </div>
-      </div>
-    </div>
+  <x-list.card title="kWh Meter Inventory" icon="fa-tachometer-alt" :paginator="$meters">
+    <x-slot:actions>
+      @if ($canAssign)
+        <a class="btn btn-outline-secondary btn-sm" href="{{ route('meters.massAssignmentIndex') }}"><i class="fas fa-tasks"></i> Mass Assignment</a>
+      @endif
+      @if ($canCreate)
+        <button type="button" class="btn btn-success btn-sm" onclick="openMeterModal()"><i class="fas fa-plus"></i> Add Meter</button>
+      @endif
+    </x-slot:actions>
 
-    <div class="card-body">
-      <form method="GET" action="{{ route('meters.index') }}" class="row g-2 mb-3">
-        <div class="col-12 col-md-7 col-lg-6">
-          <div class="input-group">
-            <span class="input-group-text"><i class="fas fa-search"></i></span>
-            <input type="text" class="form-control" name="search" value="{{ $searchTerm }}"
-                   placeholder="Serial, seal, control or account no., brand or code">
-            <button class="btn btn-outline-secondary" type="submit">Search</button>
-          </div>
-        </div>
+    <x-slot:filters>
+      <x-list.search :action="route('meters.index')" :value="$searchTerm" placeholder="Serial, seal, control or account no., brand or code"
+                     :clear-url="route('meters.index')" :is-filtered="$searchTerm !== '' || $statusFilter !== ''">
         <div class="col-8 col-md-3 col-lg-2">
           <select class="form-select" name="status" onchange="this.form.submit()" aria-label="Status">
             <option value="">All meters</option>
@@ -95,24 +81,20 @@
             <option value="unavailable" @selected($statusFilter === 'unavailable')>Unavailable</option>
           </select>
         </div>
-        @if ($searchTerm !== '' || $statusFilter !== '')
-          <div class="col-4 col-md-2">
-            <a href="{{ route('meters.index') }}" class="btn btn-outline-danger w-100"><i class="fas fa-times"></i> Clear</a>
-          </div>
-        @endif
-      </form>
+      </x-list.search>
 
       @if ($searchTerm !== '' || $statusFilter !== '')
-        <p class="text-muted small mb-2">
+        <p class="text-muted small mt-2 mb-0">
           {{ $meters->total() }} {{ Str::plural('result', $meters->total()) }}
           @if ($searchTerm !== '') for "<em>{{ $searchTerm }}</em>" @endif
           @if ($statusFilter !== '') &middot; {{ ucfirst($statusFilter) }} meters @endif
         </p>
       @endif
+    </x-slot:filters>
 
       <div class="table-responsive">
         <table class="table table-hover align-middle">
-          <thead class="table-dark">
+          <thead>
             <tr>
               <th>Meter Type</th>
               <th>Status</th>
@@ -148,7 +130,7 @@
                 <td class="d-none d-md-table-cell text-muted">{{ $meter->account_number ?: 'N/A' }}</td>
                 <td class="d-none d-xl-table-cell"><small class="text-muted">{{ $meter->created_at?->format('M d, Y') }}</small></td>
                 <td>
-                  <div class="meter-actions">
+                  <div class="list-actions">
                     <a class="btn btn-sm btn-outline-primary" href="{{ route('meters.show', $meter) }}" title="View"><i class="fas fa-eye"></i></a>
                     @if ($canEdit && $meter->isAvailable())
                       <button type="button" class="btn btn-sm btn-outline-warning" onclick="openMeterModal({{ $meter->id }})" title="Edit"><i class="fas fa-edit"></i></button>
@@ -171,22 +153,12 @@
                 </td>
               </tr>
             @empty
-              <tr>
-                <td colspan="10" class="text-center py-4 text-muted">
-                  <i class="fas fa-inbox fa-2x mb-2 d-block"></i>No meters found.
-                </td>
-              </tr>
+              <x-list.empty-row colspan="10" message="No meters found." />
             @endforelse
           </tbody>
         </table>
       </div>
-
-      <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center">
-        <small class="text-muted">Showing {{ $meters->firstItem() ?? 0 }} to {{ $meters->lastItem() ?? 0 }} of {{ $meters->total() }}</small>
-        {{ $meters->links() }}
-      </div>
-    </div>
-  </div>
+  </x-list.card>
 </div>
 
 {{-- Add / edit meter --}}
