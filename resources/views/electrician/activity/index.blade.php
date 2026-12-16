@@ -1,61 +1,64 @@
 @extends('layouts.app')
 
-
 @section('content')
 <div class="container">
-  <div class="row justify-content-center">
-      <div class="col-lg-12">
-          <div class="card">
-            <div class="card-header">
-              <div class="row align-items-center">
-                  <div class="col-lg-6">
-                      <span class="mb-0 align-middle fs-3">Electricians Activities/Meeting</span>
-                  </div>
-                  <div class="col-lg-6 text-end">
-                    <a class="btn btn-secondary btn-md text-end" href="{{ route('electricianActivityCreate') }}">
-                      <i class="fa fa-save"></i> Insert Record
-                    </a>
-                  </div>
-              </div>
-            </div>
-            <div class="card-body">
-              <div class="row pb-2">
-                <div class="col-lg-4">
-                    <input type="text" placeholder="Search by Control No" id="control_number" name="control_number" class="form-control">
+  <x-list.card title="Electrician Activities / Meetings" icon="fa-calendar-check" :paginator="$electricianActivities">
+    @can('electrician-create')
+      <x-slot:actions>
+        <a class="btn btn-success btn-sm" href="{{ route('electricianActivityCreate') }}"><i class="fas fa-plus"></i> New Activity</a>
+      </x-slot:actions>
+    @endcan
+
+    <x-slot:filters>
+      <x-list.search :action="route('electricianActivityIndex')" :value="$searchText" placeholder="Activity, conducted by or venue"
+                     :clear-url="route('electricianActivityIndex')" :is-filtered="$searchText !== ''" />
+    </x-slot:filters>
+
+    <div class="table-responsive">
+      <table class="table table-hover align-middle">
+        <thead>
+          <tr>
+            <th>Activity</th>
+            <th class="d-none d-md-table-cell">Conducted By</th>
+            <th>Date</th>
+            <th class="d-none d-lg-table-cell">Time</th>
+            <th class="d-none d-md-table-cell">Venue</th>
+            <th class="d-none d-lg-table-cell">Participants</th>
+            <th class="text-center">Attendees</th>
+            <th class="text-center">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @forelse ($electricianActivities as $electricianActivity)
+            <tr>
+              <td class="fw-bold">{{ $electricianActivity->activity_name }}</td>
+              <td class="d-none d-md-table-cell">{{ $electricianActivity->facilited_by }}</td>
+              <td class="text-nowrap">{{ $electricianActivity->dateRange() }}</td>
+              <td class="d-none d-lg-table-cell text-nowrap">{{ $electricianActivity->timeRange() }}</td>
+              <td class="d-none d-md-table-cell">{{ $electricianActivity->venue }}</td>
+              <td class="d-none d-lg-table-cell">{{ $electricianActivity->targetParticipantsLabel() }}</td>
+              <td class="text-center">{{ $electricianActivity->attendees_count }}</td>
+              <td>
+                <div class="list-actions">
+                  @can('electrician-edit')
+                    <a class="btn btn-sm btn-outline-warning" href="{{ route('electricianActivityEdit', $electricianActivity) }}" title="Edit"><i class="fas fa-edit"></i></a>
+                  @endcan
+                  @can('electrician-delete')
+                    <form method="POST" action="{{ route('electricianActivityDelete', $electricianActivity) }}" data-delete-confirmation="Activity" data-record-name="{{ $electricianActivity->activity_name }}">
+                      @csrf
+                      @method('DELETE')
+                      <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete"><i class="fas fa-trash"></i></button>
+                    </form>
+                  @endcan
                 </div>
-                <div class="col-lg-4">
-                    <input type="text" placeholder="Search by Complainant" id="complaint" name="complaint" class="form-control">
-                </div>
-                <div class="col-lg-4">
-                    <input type="text" placeholder="Search by Electrician" id="electrician" name="electrician" class="form-control">
-                </div>
-              </div>
-              <table class="table table-striped table-bordered border-primary">
-                <thead>
-                  <tr class="text-center">
-                    <th>Name of Activity</th>
-                    <th>Conducted by</th>
-                    <th>Date</th>
-                    <th>Time</th>
-                    <th>Venue</th>
-                    <th>Action</th>
-                  </tr>
-                </thead>
-                <tbody id="show_data">
-                  @include('electrician.activity.search')
-                </tbody>
-               </table>
-               
-            </div>
-          </div>
-      </div>
-  </div>
+              </td>
+            </tr>
+          @empty
+            <x-list.empty-row colspan="8" message="No activities found." />
+          @endforelse
+        </tbody>
+      </table>
+    </div>
+  </x-list.card>
 </div>
-@endsection
-@section('style')
-<style>
-  .badge{
-    line-height: 0.3;
-  }
-</style>
 @endsection

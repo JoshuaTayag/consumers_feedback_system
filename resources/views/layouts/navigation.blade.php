@@ -57,6 +57,7 @@
               </li>
             </ul>
           </li>
+          @canany(['electrician-list', 'electrician-create', 'electrician-edit', 'electrician-delete'])
           <li>
             <a class="dropdown-item" href="#">BRGY ELECTRICIANS &raquo; </a>
             <ul class="dropdown-menu dropdown-submenu">
@@ -74,6 +75,7 @@
               </li>
             </ul>
           </li>
+          @endcanany
         </ul>
       </li>
 

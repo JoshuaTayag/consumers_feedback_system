@@ -142,27 +142,20 @@
             (LEYECO V)<br>
             Brgy. San Pablo, Ormoc City, Leyte
         </p>
-        @php
-            $date_of_application_from = request('date_of_application_from');
-            $date_of_application_to = request('date_of_application_to');
-        @endphp
         <h3 class="text-center">LIST OF ACCREDITED BARANGAY ELECTRICIANS</h3>
-        @if (!empty($date_of_application_from))
-            <p class="text-center" style="font-size: 14px;">
-                From {{ Carbon::parse($date_of_application_from)->format('M d, Y') }} -
-                {{ Carbon::parse($date_of_application_to)->format('M d, Y') }}
-            </p>
-        @else
-            <p class="text-center" style="font-size: 14px;">
-                as of {{ Carbon::parse($date_of_application_from)->format('M d, Y') }}
-            </p>
-        @endif
+        <p class="text-center" style="font-size: 14px;">
+            @if ($dateOfApplicationFrom || $dateOfApplicationTo)
+                Applied {{ $dateOfApplicationFrom ? 'from '.Carbon::parse($dateOfApplicationFrom)->format('M d, Y') : '' }}
+                {{ $dateOfApplicationTo ? 'to '.Carbon::parse($dateOfApplicationTo)->format('M d, Y') : '' }}
+            @else
+                as of {{ now()->format('M d, Y') }}
+            @endif
+        </p>
     </header>
     {{-- <hr class="blue">
   <hr class="yellow"> --}}
 
     <div class="div" style="margin-top: 10px; margin-bottom: 0px; padding-bottom: 0px;">
-        {{-- {{dd($electricians)}} --}}
         <table class="styled-table" style="font-size: 14px; width: 100%; padding-top: 15px; padding-bottom: 0px;">
             <thead>
                 <tr>
@@ -180,40 +173,22 @@
                     <tr>
                         <td class="text-center">{{ $loop->iteration }}</td>
                         <td>
-                            {{ $electrician->last_name }},
-                            {{ $electrician->first_name }}
+                            {{ $electrician->last_name }}, {{ $electrician->first_name }}
                             @if (!empty($electrician->middle_name))
                                 {{ strtoupper(substr($electrician->middle_name, 0, 1)) }}.
                             @endif
                         </td>
-                        <td>
-                            @php
-                                if (count($electrician->electrician_addresses) != 0) {
-                                    echo $electrician->electrician_addresses[0]->district->district_name . ', ';
-                                    echo $electrician->electrician_addresses[0]->municipality->municipality_name . ', ';
-                                    echo $electrician->electrician_addresses[0]->barangay->barangay_name;
-                                }
-                            @endphp
-                        </td>
+                        <td>{{ $electrician->address?->fullAddress() }}</td>
                         <td>{{ $electrician->primary_contact_no }}</td>
-                        <td>{{ Carbon::parse($electrician->date_of_application)->format('m/d/Y') }}</td>
+                        <td>{{ $electrician->date_of_application?->format('m/d/Y') ?? 'N/A' }}</td>
                         <td>
-                            @php
-                                $expiration = Carbon::parse($electrician->date_of_application)->addYear();
-                            @endphp
-                            {{ $expiration->format('m/d/Y') }}{{ $expiration->lt(now()) ? ' - Expired' : '' }}
-                        </td>
-                        <td>
-                            @if ($electrician->application_status == 1)
-                                Pending
-                            @elseif ($electrician->application_status == 2)
-                                Approved
-                            @elseif ($electrician->application_status == 3)
-                                Disapproved
+                            @if ($electrician->expiresOn())
+                                {{ $electrician->expiresOn()->format('m/d/Y') }}{{ $electrician->expiresOn()->isPast() ? ' - Expired' : '' }}
                             @else
-                                Unknown
+                                N/A
                             @endif
                         </td>
+                        <td>{{ $electrician->statusLabel()['label'] }}</td>
                     </tr>
                 @endforeach
             </tbody>
