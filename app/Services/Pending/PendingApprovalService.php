@@ -5,9 +5,11 @@ namespace App\Services\Pending;
 use App\Exceptions\Pending\PendingActionRefused;
 use App\Models\Pending;
 use App\Models\User;
+use App\Services\Pending\Handlers\CompletedThroughDetailsForm;
 use App\Services\Pending\Handlers\KwhMeterRequestApprovalHandler;
 use App\Services\Pending\Handlers\MaterialRequisitionFormApprovalHandler;
 use App\Services\Pending\Handlers\MaterialRequisitionFormLiquidationApprovalHandler;
+use App\Services\Pending\Handlers\MaterialRequisitionFormProcessingHandler;
 use App\Services\Pending\Handlers\PendingApprovalHandler;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Support\Collection;
@@ -23,6 +25,7 @@ class PendingApprovalService
         KwhMeterRequestApprovalHandler::class,
         MaterialRequisitionFormApprovalHandler::class,
         MaterialRequisitionFormLiquidationApprovalHandler::class,
+        MaterialRequisitionFormProcessingHandler::class,
     ];
 
     /** @var array<string, PendingApprovalHandler> keyed by transaction name */
@@ -76,6 +79,15 @@ class PendingApprovalService
         }
 
         return $summaries;
+    }
+
+    /** Rows of these transactions are completed with a form in the details popup, not approved or disapproved. */
+    public function transactionsCompletedThroughForm(): array
+    {
+        return array_keys(array_filter(
+            $this->handlersByTransaction,
+            fn (PendingApprovalHandler $handler) => $handler instanceof CompletedThroughDetailsForm
+        ));
     }
 
     /** @return array{view: string, data: array} */

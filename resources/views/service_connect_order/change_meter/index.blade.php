@@ -69,47 +69,33 @@
       </div>
   </div>
 
-  <!-- Toolbar: title, actions, search + filter -->
-  <div class="cmd-toolbar">
-    <div class="cmd-toolbar-top">
-        <h1 class="cmd-toolbar-title">Change Meter Request</h1>
-        <div class="cmd-toolbar-actions">
-          <a class="btn btn-sm btn-success" href="{{ route('change-meter-request-slip.index') }}" target="_blank"><i class="fa fa-clipboard-list"></i> Request Slip</a>
-          <a class="btn btn-sm btn-success" href="{{ route('viewReport') }}" target="_blank"><i class="fa fa-download"></i> Generate Report</a>
-          @can('change-meter-request-create')
-            <a class="btn btn-sm ui-btn-cta" href="{{ route('createCM') }}"> Create New Request </a>
-          @endcan
+  <x-list.card title="Change Meter Request" icon="fa-exchange-alt" :paginator="$changeMeterRequests">
+    <x-slot:actions>
+      <a class="btn btn-outline-secondary btn-sm" href="{{ route('change-meter-request-slip.index') }}" target="_blank"><i class="fas fa-clipboard-list"></i> Request Slip</a>
+      <a class="btn btn-outline-secondary btn-sm" href="{{ route('viewReport') }}" target="_blank"><i class="fas fa-download"></i> Generate Report</a>
+      @can('change-meter-request-create')
+        <a class="btn btn-success btn-sm" href="{{ route('createCM') }}"><i class="fas fa-plus"></i> Create New Request</a>
+      @endcan
+    </x-slot:actions>
+
+    <x-slot:filters>
+      <x-list.search :action="route('cm.search')" :value="request('search')" placeholder="Control no., account no., name, new or old meter no."
+                     :clear-url="route('indexCM')" :is-filtered="request()->filled('search') || (request()->filled('status') && request('status') !== 'ALL')">
+        <div class="col-8 col-md-3 col-lg-3">
+          <select class="form-select" name="status" onchange="this.form.submit()" aria-label="Status">
+            <option value="ALL" @selected(request('status') == 'ALL')>All requests</option>
+            <option value="unacted" @selected(request('status') == 'unacted')>Unacted</option>
+            <option value="dispatched" @selected(request('status') == 'dispatched')>Dispatched</option>
+            <option value="acted_not_completed" @selected(request('status') == 'acted_not_completed')>Acted - Not Completed</option>
+            <option value="acted_completed" @selected(request('status') == 'acted_completed')>Acted - Completed</option>
+          </select>
         </div>
-    </div>
-    <form action="{{ route('cm.search') }}" method="GET">
-      <div class="cmd-toolbar-filters">
-        <div class="cmd-search">
-            <input type="text" placeholder="Search by Control No. / Account No. / Name / New or Old Meter No" id="search" name="search" class="form-control" value="{{ request('search') }}">
-        </div>
-        <div class="cmd-status-select">
-          <select class="form-select" name="status" onchange="this.form.submit()">
-              <option value="ALL" {{ request('status') == 'ALL' ? 'selected' : '' }}>All</option>
-              <option value="unacted" {{ request('status') == 'unacted' ? 'selected' : '' }}>Unacted</option>
-              <option value="dispatched" {{ request('status') == 'dispatched' ? 'selected' : '' }}>Dispatched</option>
-              <option value="acted_not_completed" {{ request('status') == 'acted_not_completed' ? 'selected' : '' }}>Acted - Not Completed</option>
-              <option value="acted_completed" {{ request('status') == 'acted_completed' ? 'selected' : '' }}>Acted - Completed</option>
-            </select>
-        </div>
-        <div class="d-flex gap-2">
-          <button type="submit" class="btn btn-info"><i class="fa fa-search"></i></button>
-          @if(request('search') || request('status'))
-            <a href="{{ route('indexCM') }}" class="btn btn-outline-secondary" title="Clear All Filters">
-                <i class="fas fa-times"></i> Clear All
-            </a>
-          @endif
-        </div>
-      </div>
-    </form>
-  </div>
+      </x-list.search>
+    </x-slot:filters>
 
   <!-- Results -->
   <div class="row" id="show_data">
-  @foreach ($changeMeterRequests as $changeMeterRequest)
+  @forelse ($changeMeterRequests as $changeMeterRequest)
     @php
       // Same mapping as the original top-strip color: 3 = dispatched (warning),
       // 1 or 2 = acted (success), otherwise unacted (danger).
@@ -209,9 +195,13 @@
         <div class="cmd-request-footer">created by: {{$changeMeterRequest->created_name}}</div>
       </div>
     </div>
-  @endforeach
+  @empty
+    <div class="col-12">
+      <div class="text-center py-4 text-muted"><i class="fas fa-inbox fa-2x mb-2 d-block"></i>No change meter requests found.</div>
+    </div>
+  @endforelse
   </div>
-  <div id="pagination">{{ $changeMeterRequests->links() }}</div>
+  </x-list.card>
 
   @include('service_connect_order.change_meter.meter_posting')
   @include('service_connect_order.change_meter.dispatch')

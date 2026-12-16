@@ -2,32 +2,27 @@
 
 @section('content')
 <div class="container">
-  <div class="cmd-toolbar">
-    <div class="cmd-toolbar-top flex-wrap gap-2">
-      <h1 class="cmd-toolbar-title">kWh Meter Request</h1>
-      <div class="cmd-toolbar-actions d-flex flex-wrap gap-2">
-        <a class="btn btn-sm btn-success" href="{{ route('generateKwhMeterReport') }}" target="_blank"><i class="fa fa-print"></i> Generate Liquidation Report</a>
-        @can('kwh-meter-request-create')
-          <a class="btn btn-sm ui-btn-cta" href="{{ route('kwh-meter-request.create') }}"><i class="fa fa-plus"></i> Create New Request</a>
-        @endcan
-      </div>
-    </div>
-  </div>
+  <x-list.card title="kWh Meter Request" icon="fa-tachometer-alt" :paginator="$kwhMeterRequests">
+    <x-slot:actions>
+      <a class="btn btn-outline-secondary btn-sm" href="{{ route('generateKwhMeterReport') }}" target="_blank"><i class="fas fa-print"></i> Generate Liquidation Report</a>
+      @can('kwh-meter-request-create')
+        <a class="btn btn-success btn-sm" href="{{ route('kwh-meter-request.create') }}"><i class="fas fa-plus"></i> Create New Request</a>
+      @endcan
+    </x-slot:actions>
 
-  <div class="cmd-table-card">
     <div class="table-responsive">
-      <table class="table cmd-table mb-0">
+      <table class="table table-hover align-middle">
         <thead>
           <tr>
-            <th class="text-nowrap">Control No.</th>
+            <th>Control No.</th>
             <th>Requested By</th>
             <th class="d-none d-lg-table-cell">Purpose</th>
             <th>Meter Type</th>
-            <th class="text-nowrap">Qty Req</th>
-            <th class="text-nowrap">Qty Assigned</th>
-            <th class="d-none d-md-table-cell text-nowrap">Date Requested</th>
+            <th>Qty Req</th>
+            <th>Qty Assigned</th>
+            <th class="d-none d-md-table-cell">Date Requested</th>
             <th>Status</th>
-            <th class="text-center">Action</th>
+            <th class="text-center">Actions</th>
           </tr>
         </thead>
         <tbody>
@@ -42,50 +37,43 @@
               <td>{{ $kwhMeterRequest->kwhMeterRequestSerialNumbers->count() }}</td>
               <td class="d-none d-md-table-cell">{{ $kwhMeterRequest->created_at?->format('m/d/Y') }}</td>
               <td><span class="badge cmd-badge cmd-badge--{{ $status['tone'] }} p-2">{{ $status['label'] }}</span></td>
-              <td class="text-center">
-                <div class="btn-group btn-group-sm" role="group">
+              <td>
+                <div class="list-actions">
+                  <a class="btn btn-sm btn-outline-primary" href="{{ route('kwh-meter-request.show', $kwhMeterRequest) }}" title="View Request"><i class="fas fa-eye"></i></a>
                   @if ($kwhMeterRequest->isWaitingForApproval())
                     @can('kwh-meter-request-edit')
-                      <a class="btn btn-outline-warning" href="{{ route('kwh-meter-request.edit', $kwhMeterRequest) }}" title="Edit Request">
-                        <i class="fas fa-edit"></i>
-                      </a>
+                      <a class="btn btn-sm btn-outline-warning" href="{{ route('kwh-meter-request.edit', $kwhMeterRequest) }}" title="Edit Request"><i class="fas fa-edit"></i></a>
                     @endcan
                   @endif
-                  <a class="btn btn-outline-info" href="{{ route('kwh-meter-request.show', $kwhMeterRequest) }}" title="View Request">
-                    <i class="fas fa-eye"></i>
-                  </a>
                   @can('kwh-meter-request-create')
                     @if ($kwhMeterRequest->isLiquidationReady())
-                      <button type="button" class="btn btn-outline-success" title="Liquidate"
+                      <button type="button" class="btn btn-sm btn-outline-success" title="Liquidate"
                               data-liquidate-url="{{ route('kwh-meter-request.liquidate', $kwhMeterRequest) }}"
                               data-control-no="{{ $kwhMeterRequest->control_no }}">
                         <i class="fas fa-check"></i>
                       </button>
                     @endif
                   @endcan
+                  @can('kwh-meter-request-delete')
+                    @if ($kwhMeterRequest->approved_at === null && ! $kwhMeterRequest->is_liquidated && $kwhMeterRequest->kwhMeterRequestSerialNumbers->isEmpty())
+                      <form method="POST" action="{{ route('kwh-meter-request.destroy', $kwhMeterRequest) }}"
+                            data-delete-confirmation="kWh Meter Request" data-record-name="{{ $kwhMeterRequest->control_no }}">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete Request"><i class="fas fa-trash"></i></button>
+                      </form>
+                    @endif
+                  @endcan
                 </div>
-                @can('kwh-meter-request-delete')
-                  @if ($kwhMeterRequest->approved_at === null && ! $kwhMeterRequest->is_liquidated && $kwhMeterRequest->kwhMeterRequestSerialNumbers->isEmpty())
-                    <form method="POST" action="{{ route('kwh-meter-request.destroy', $kwhMeterRequest) }}" class="d-inline"
-                          data-delete-confirmation="kWh Meter Request" data-record-name="{{ $kwhMeterRequest->control_no }}">
-                      @csrf
-                      @method('DELETE')
-                      <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete Request"><i class="fas fa-trash"></i></button>
-                    </form>
-                  @endif
-                @endcan
               </td>
             </tr>
           @empty
-            <tr>
-              <td colspan="9" class="text-center text-muted py-4">No kWh meter requests yet.</td>
-            </tr>
+            <x-list.empty-row colspan="9" message="No kWh meter requests yet." />
           @endforelse
         </tbody>
       </table>
     </div>
-    <div class="cmd-table-footer" id="pagination">{{ $kwhMeterRequests->links() }}</div>
-  </div>
+  </x-list.card>
 </div>
 
 @can('kwh-meter-request-create')

@@ -2,68 +2,51 @@
 
 @section('content')
 <div class="container">
-  <div class="card">
-    <div class="card-header">
-      <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2">
-        <span class="fs-3">Kwh Meter Damage Cause Types Management</span>
-        <div class="d-flex flex-wrap gap-2">
-          <a class="btn btn-success" href="{{ route('kwh-meter-damage-cause-types.create') }}">Create New Record</a>
-        </div>
-      </div>
-    </div>
-    <div class="card-body">
-      <form method="GET" action="{{ route('kwh-meter-damage-cause-types.index') }}" class="mb-3">
-        <div class="row g-2 align-items-end">
-          <div class="col-12 col-md-8 col-lg-5">
-            <input
-              type="text"
-              class="form-control"
-              id="name"
-              name="name"
-              placeholder="Enter name"
-              value="{{ request('name') }}">
-          </div>
-          <div class="col-12 col-md-4 col-lg-auto d-flex gap-2">
-            <button type="submit" class="btn btn-info">Filter</button>
-            <a href="{{ route('kwh-meter-damage-cause-types.index') }}" class="btn btn-outline-secondary">Clear</a>
-          </div>
-        </div>
-      </form>
-      <div class="table-responsive">
-        <table class="table table-bordered align-middle">
+  <x-list.card title="kWh Meter Damage Cause Types" icon="fa-exclamation-triangle" :paginator="$kwhMeterDamageCauseTypes">
+    <x-slot:actions>
+      <a class="btn btn-success btn-sm" href="{{ route('kwh-meter-damage-cause-types.create') }}"><i class="fas fa-plus"></i> Create New Record</a>
+    </x-slot:actions>
+
+    <x-slot:filters>
+      <x-list.search :action="route('kwh-meter-damage-cause-types.index')" name="name" :value="request('name')"
+                     placeholder="Damage cause name" :clear-url="route('kwh-meter-damage-cause-types.index')" :is-filtered="request()->filled('name')" />
+    </x-slot:filters>
+
+    <div class="table-responsive">
+      <table class="table table-hover align-middle">
+        <thead>
           <tr>
             <th>No</th>
             <th>Name</th>
             <th>Description</th>
             <th>Status</th>
-            <th class="text-nowrap">Action</th>
+            <th class="text-center">Actions</th>
           </tr>
+        </thead>
+        <tbody>
           @forelse ($kwhMeterDamageCauseTypes as $kwhMeterDamageCauseType)
             <tr>
               <td>{{ $kwhMeterDamageCauseTypes->firstItem() + $loop->index }}</td>
-              <td>{{ $kwhMeterDamageCauseType->name }}</td>
+              <td class="fw-bold">{{ $kwhMeterDamageCauseType->name }}</td>
               <td>{{ $kwhMeterDamageCauseType->description }}</td>
               <td>{{ $kwhMeterDamageCauseType->status }}</td>
               <td>
-                <div class="d-flex flex-wrap gap-1">
-                  <a class="btn btn-primary" href="{{ route('kwh-meter-damage-cause-types.edit', $kwhMeterDamageCauseType) }}">Edit</a>
+                <div class="list-actions">
+                  <a class="btn btn-sm btn-outline-warning" href="{{ route('kwh-meter-damage-cause-types.edit', $kwhMeterDamageCauseType) }}" title="Edit"><i class="fas fa-edit"></i></a>
                   <form method="POST" action="{{ route('kwh-meter-damage-cause-types.destroy', $kwhMeterDamageCauseType) }}" data-delete-confirmation="Kwh Meter Damage Cause Type" data-record-name="{{ $kwhMeterDamageCauseType->name }}">
                     @csrf
                     @method('DELETE')
-                    <button type="submit" class="btn btn-danger">Delete</button>
+                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete"><i class="fas fa-trash"></i></button>
                   </form>
                 </div>
               </td>
             </tr>
           @empty
-            <tr>
-              <td colspan="5" class="text-center text-muted">No damage cause types found.</td>
-            </tr>
+            <x-list.empty-row colspan="5" message="No damage cause types found." />
           @endforelse
-        </table>
-      </div>
-      <div id="pagination">{{ $kwhMeterDamageCauseTypes->links() }}</div>
+        </tbody>
+      </table>
     </div>
-  </div>
+  </x-list.card>
 </div>
 @endsection

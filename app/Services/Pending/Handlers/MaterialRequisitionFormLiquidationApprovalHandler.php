@@ -74,7 +74,7 @@ class MaterialRequisitionFormLiquidationApprovalHandler implements PendingApprov
         return [
             'view' => 'pending.details.material_requisition_form_liquidation',
             'data' => [
-                'materialRequisitionForm' => MaterialRequisitionForm::with(['items.item', 'municipality', 'barangay', 'mrf_liquidations'])->find($pending->table_id),
+                'materialRequisitionForm' => MaterialRequisitionForm::with(['items.item', 'municipality', 'barangay', 'references'])->find($pending->table_id),
             ],
         ];
     }

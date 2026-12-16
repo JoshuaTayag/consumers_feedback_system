@@ -172,9 +172,11 @@
           WAREHOUSING&raquo;
         </a>
         <ul class="dropdown-menu dropdown-submenu">
+          @canany(\App\Policies\MaterialRequisitionFormPolicy::MODULE_PERMISSIONS)
           <li>
             <a class="dropdown-item" href="{{ route('material-requisition-form.index') }}">MER</a>
           </li>
+          @endcanany
           <li>
             <a class="dropdown-item" href="{{ route('kwh-meter-request.index') }}">KWH METER REQUESTS</a>
           </li>

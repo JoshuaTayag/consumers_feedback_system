@@ -2,57 +2,54 @@
 
 @section('content')
 <div class="container">
-  <div class="card">
-    <div class="card-header">
-      <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2">
-        <span class="fs-3">Structure Management</span>
-        @can('structure-create')
-          <a class="btn btn-success" href="{{ route('structure.create') }}">Create New Structure</a>
-        @endcan
-      </div>
-    </div>
-    <div class="card-body">
-      <div class="table-responsive">
-        <table class="table table-bordered align-middle">
+  <x-list.card title="Structure Management" icon="fa-sitemap" :paginator="$structures">
+    @can('structure-create')
+      <x-slot:actions>
+        <a class="btn btn-success btn-sm" href="{{ route('structure.create') }}"><i class="fas fa-plus"></i> Create New Structure</a>
+      </x-slot:actions>
+    @endcan
+
+    <div class="table-responsive">
+      <table class="table table-hover align-middle">
+        <thead>
           <tr>
             <th>Code</th>
             <th>Remarks</th>
             <th>Items</th>
             <th>Status</th>
-            <th class="text-nowrap">Action</th>
+            <th class="text-center">Actions</th>
           </tr>
+        </thead>
+        <tbody>
           @forelse ($structures as $structure)
             <tr>
-              <td>{{ $structure->structure_code }}</td>
+              <td class="fw-bold">{{ $structure->structure_code }}</td>
               <td>{{ $structure->remarks }}</td>
               <td>{{ $structure->structure_items_count }}</td>
               <td>
                 <span class="badge bg-{{ $structure->isActive() ? 'success' : 'secondary' }}">{{ $structure->isActive() ? 'Active' : 'Inactive' }}</span>
               </td>
               <td>
-                <div class="d-flex flex-wrap gap-1">
+                <div class="list-actions">
                   @can('structure-edit')
-                    <a class="btn btn-primary" href="{{ route('structure.edit', $structure) }}">Edit</a>
+                    <a class="btn btn-sm btn-outline-warning" href="{{ route('structure.edit', $structure) }}" title="Edit"><i class="fas fa-edit"></i></a>
                   @endcan
                   @can('structure-delete')
                     <form method="POST" action="{{ route('structure.destroy', $structure) }}" data-delete-confirmation="Structure" data-record-name="{{ $structure->structure_code }}">
                       @csrf
                       @method('DELETE')
-                      <button type="submit" class="btn btn-danger">Delete</button>
+                      <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete"><i class="fas fa-trash"></i></button>
                     </form>
                   @endcan
                 </div>
               </td>
             </tr>
           @empty
-            <tr>
-              <td colspan="5" class="text-center text-muted">No structures found.</td>
-            </tr>
+            <x-list.empty-row colspan="5" message="No structures found." />
           @endforelse
-        </table>
-      </div>
-      <div id="pagination">{{ $structures->links() }}</div>
+        </tbody>
+      </table>
     </div>
-  </div>
+  </x-list.card>
 </div>
 @endsection

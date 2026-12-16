@@ -132,15 +132,15 @@
       <tbody>
         <tr>
           <th rowspan="3" style="text-align: left;">PROJECT NAME: <br><br>
-            {{ $datas[0]->project_name }}</th>
-          <td colspan="2">MER No. {{ $datas[0]->mer_number }}</td>
-          <td style="width: 80px;">Date: {{ date('m/d/Y', strtotime($datas[0]->created_at)) }} </td>
+            {{ $materialRequisitionForm->project_name }}</th>
+          <td colspan="2">MER No. {{ $materialRequisitionForm->mer_number }}</td>
+          <td style="width: 80px;">Date: {{ $materialRequisitionForm->created_at?->format('m/d/Y') }} </td>
           <td style="width: 70px;">Endorsed By</td>
           <td style="width: 67px;">Prepared By</td>
         </tr>
         <tr>
           <td style="width: 70px;">WO No.</td>
-          <td style="width: 70px;">{{$datas[0]->with_wo}}</td>
+          <td style="width: 70px;">{{$materialRequisitionForm->with_wo}}</td>
           <td></td>
           <td></td>
           <td></td>
@@ -148,10 +148,8 @@
         <tr>
           <td>MRV No.</td>
           <td>
-            @foreach ($datas[1] as $index => $mrf) 
-              @if($mrf->type == "MRV")
-                {{ $mrf->type_number }} <br>
-              @endif
+            @foreach ($materialRequisitionForm->references->where('type', 'MRV') as $reference)
+              {{ $reference->type_number }} <br>
             @endforeach
           </td>
           <td></td>
@@ -160,13 +158,11 @@
         </tr>
         <tr>
           <th rowspan="3" style="text-align: left;">LOCATION: <br><br>
-            {{ $datas[0]->district->district_name }}, {{ $datas[0]->barangay->barangay_name }}, {{ $datas[0]->municipality->municipality_name }}</th>
+            {{ collect([$materialRequisitionForm->district?->district_name, $materialRequisitionForm->barangay?->barangay_name, $materialRequisitionForm->municipality?->municipality_name])->filter()->implode(', ') }}</th>
           <td>SERIV No.</td>
           <td>
-            @foreach ($datas[1] as $index => $mrf) 
-              @if($mrf->type == "SERIV")
-                {{ $mrf->type_number }} <br>
-              @endif
+            @foreach ($materialRequisitionForm->references->where('type', 'SERIV') as $reference)
+              {{ $reference->type_number }} <br>
             @endforeach
           </td>
           <td></td>
@@ -204,13 +200,13 @@
         </tr>
       </thead>
       <tbody>
-          @foreach($datas[0]->items as $index => $data)
+          @foreach($materialRequisitionForm->items as $requisitionItem)
           <tr>
-            <td>{{$data->nea_code}}</td>
-            <td>{{$data->item->Description}}</td>
-            <td>{{$data->unit_cost}}</td>
-            <td>{{$data->quantity}}</td>
-            <td>{{ number_format($data->item->AveragePrice, 2, ".", ",") }}</td>
+            <td>{{ $requisitionItem->nea_code }}</td>
+            <td>{{ $requisitionItem->item?->description }}</td>
+            <td>{{ $requisitionItem->unit_cost }}</td>
+            <td>{{ $requisitionItem->quantity }}</td>
+            <td>{{ number_format((float) ($requisitionItem->item?->price ?? 0) * (int) $requisitionItem->quantity, 2, '.', ',') }}</td>
             <td></td>
             <td></td>
           </tr>
@@ -224,35 +220,32 @@
       <tr>
         <td style="border: none; width:33%; position: relative;">
           <p class="text-center">Requested By:</p> <br>
-          @if($datas[0]->user_requested->employee)
-            <img src="{{$datas[0]->user_requested->employee->signature_path}}"  alt="" class="img-signature">
+          @if($materialRequisitionForm->requester?->employee?->signature_path)
+            <img src="{{ $materialRequisitionForm->requester->employee->signature_path }}" alt="" class="img-signature">
           @endif
           <h4 class="text-center" style="position: relative; text-decoration: underline;">
-            &nbsp;&nbsp;&nbsp;&nbsp;{{$datas[0]->requested_name}}&nbsp;&nbsp;&nbsp;&nbsp;
+            &nbsp;&nbsp;&nbsp;&nbsp;{{$materialRequisitionForm->requested_name}}&nbsp;&nbsp;&nbsp;&nbsp;
           </h4>
           <p class="text-center" style="padding: 0px; margin-top: -5px; position: relative;">
-            {{$datas[0]->user_requested->employee ? $datas[0]->user_requested->employee->position : 'Pls Add employee data'}}
-            {{-- {{$datas[0]->user_req->employee->prefix . " " . $datas[0]->user_req->employee->first_name . " " . substr($datas[0]->user_req->employee->middle_name, 0, 1). "." . " " . $datas[0]->user_req->employee->last_name . " " . $datas[0]->user_req->employee->suffix}} --}}
+            {{ $materialRequisitionForm->requester?->employee?->position ?? 'Pls Add employee data' }}
           </p>
         </td>
         <td style="border: none; width:33%; position: relative;">
           <p class="text-center">Approved By:</p> <br>
-            @if(isset($datas[0]->user_approved->employee->signature_path))
-              <img src="{{$datas[0]->user_approved->employee->signature_path}}"  alt="" class="img-signature">
+            @if($materialRequisitionForm->approver?->employee?->signature_path)
+              <img src="{{ $materialRequisitionForm->approver->employee->signature_path }}" alt="" class="img-signature">
             @endif
           <h4 class="text-center" style="position: relative; text-decoration: underline;">
-            &nbsp;&nbsp;&nbsp;&nbsp;{{$datas[0]->approved_name}}&nbsp;&nbsp;&nbsp;&nbsp;
+            &nbsp;&nbsp;&nbsp;&nbsp;{{$materialRequisitionForm->approved_name}}&nbsp;&nbsp;&nbsp;&nbsp;
           </h4>
           <p class="text-center" style="padding: 0px; margin-top: -5px; position: relative;">
-            @if(isset($datas[0]->user_approved->employee->position))
-              {{$datas[0]->user_approved->employee->position}}
-            @endif
+            {{ $materialRequisitionForm->approver?->employee?->position }}
           </p>
         </td>
         <td style="border: none; width:34%;">
           <p class="text-center">Processed By:</p> <br>
           <h4 class="text-center" style="position: relative; text-decoration: underline;">
-            &nbsp;&nbsp;&nbsp;&nbsp;{{$datas[0]->processed_name}}&nbsp;&nbsp;&nbsp;&nbsp;
+            &nbsp;&nbsp;&nbsp;&nbsp;{{$materialRequisitionForm->processed_name}}&nbsp;&nbsp;&nbsp;&nbsp;
           </h4>
           <p class="text-center" style="padding: 0px; margin-top: -5px; position: relative;">
             &nbsp;&nbsp;&nbsp;&nbsp; CETD &nbsp;&nbsp;&nbsp;&nbsp;
@@ -268,12 +261,10 @@
         <td style="border: none;">
           <p class="text-center">Evaluated By:</p> <br>
           <h4 class="text-center" style="position: relative; text-decoration: underline;">
-            &nbsp;&nbsp;&nbsp;&nbsp;{{$datas[0]->request_type_assignee_name}}&nbsp;&nbsp;&nbsp;&nbsp;
+            &nbsp;&nbsp;&nbsp;&nbsp;{{$materialRequisitionForm->request_type_assignee_name}}&nbsp;&nbsp;&nbsp;&nbsp;
           </h4>
           <p class="text-center" style=" padding: 0px; margin-top: -5px; position: relative;">
-            @if(isset($datas[0]->request_type_assignee->employee->position))
-              {{$datas[0]->request_type_assignee->employee->position}}
-            @endif
+            {{ $materialRequisitionForm->requestTypeAssignee?->employee?->position }}
           </p>
         </td>
 

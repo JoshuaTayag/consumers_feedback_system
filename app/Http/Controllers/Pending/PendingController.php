@@ -34,8 +34,9 @@ class PendingController extends Controller
             ->withQueryString();
 
         $pendingSummaries = $this->pendingApprovalService->summaries($pendings->getCollection());
+        $formTransactions = $this->pendingApprovalService->transactionsCompletedThroughForm();
 
-        return view('pending.index', compact('pendings', 'pendingSummaries'));
+        return view('pending.index', compact('pendings', 'pendingSummaries', 'formTransactions'));
     }
 
     /** Old search URL: keeps working by forwarding to the list. */

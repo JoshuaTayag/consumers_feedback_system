@@ -16,16 +16,13 @@ class MaterialRequisitionFormApprovalTest extends DatabaseTestCase
 
     public function test_saving_an_mrf_sends_it_to_the_chosen_approver(): void
     {
+        $this->useTemporaryImageFolder();
         $requester = $this->actingAsUserWithPermissions(['material-requisition-form-create']);
         $approver = User::factory()->create();
 
-        $this->post(route('material-requisition-form.store'), [
-            'project_name' => 'LINE EXTENSION',
-            'approved_by' => $approver->id,
-            'area_id' => 1,
-            'district' => 1,
-            'municipality' => 1,
-        ])->assertRedirect(route('material-requisition-form.index'));
+        $this->post(route('material-requisition-form.store'), $this->validMaterialRequisitionFormInput($requester, ['approved_by' => $approver->id]))
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('material-requisition-form.index'));
 
         $materialRequisitionForm = MaterialRequisitionForm::firstOrFail();
         $pending = $this->waitingRowsFor($materialRequisitionForm)->firstOrFail();
@@ -33,8 +30,9 @@ class MaterialRequisitionFormApprovalTest extends DatabaseTestCase
         $this->assertSame($requester->id, (int) $pending->sender_user_id);
     }
 
-    public function test_approving_from_the_pending_page_approves_the_mrf(): void
+    public function test_approving_from_the_pending_page_approves_the_mrf_and_sends_it_to_cetd(): void
     {
+        [$requestTypeAssigner] = $this->configureProcessors();
         $approver = User::factory()->create();
         $materialRequisitionForm = $this->createMaterialRequisitionForm(['approved_id' => $approver->id]);
         $pending = $this->createMaterialRequisitionFormPending($materialRequisitionForm, MaterialRequisitionFormPendingService::TRANSACTION_REQUEST, $approver->id);
@@ -44,6 +42,26 @@ class MaterialRequisitionFormApprovalTest extends DatabaseTestCase
         $materialRequisitionForm->refresh();
         $this->assertSame(MaterialRequisitionForm::STATUS_APPROVED, (int) $materialRequisitionForm->status);
         $this->assertNotNull($materialRequisitionForm->approved_by);
+        $processingRow = $this->waitingRowsFor($materialRequisitionForm, MaterialRequisitionFormPendingService::TRANSACTION_PROCESSING)->firstOrFail();
+        $this->assertSame($requestTypeAssigner->id, (int) $processingRow->recipient_user_id);
+    }
+
+    public function test_approving_is_refused_when_the_cetd_processors_are_not_set(): void
+    {
+        config([
+            'material_requisition_form.processors.request_type_assigner_user_id' => null,
+            'material_requisition_form.processors.processor_user_id' => null,
+        ]);
+        $approver = User::factory()->create();
+        $materialRequisitionForm = $this->createMaterialRequisitionForm(['approved_id' => $approver->id]);
+        $pending = $this->createMaterialRequisitionFormPending($materialRequisitionForm, MaterialRequisitionFormPendingService::TRANSACTION_REQUEST, $approver->id);
+
+        $this->actingAs($approver)->postJson(route('pending.approve'), ['pending_id' => $pending->id])
+            ->assertStatus(422)
+            ->assertJsonPath('message', fn (string $message) => str_contains($message, 'MRF_REQUEST_TYPE_ASSIGNER_USER_ID'));
+
+        $this->assertSame(MaterialRequisitionForm::STATUS_PENDING, (int) $materialRequisitionForm->fresh()->status);
+        $this->assertTrue($pending->fresh()->isWaiting());
     }
 
     public function test_disapproving_shows_the_reason_on_the_requesters_list(): void
@@ -84,29 +102,28 @@ class MaterialRequisitionFormApprovalTest extends DatabaseTestCase
         $materialRequisitionForm = $this->createMaterialRequisitionForm(['requested_id' => $requester->id, 'approved_id' => $firstApprover->id]);
         $this->createMaterialRequisitionFormPending($materialRequisitionForm, MaterialRequisitionFormPendingService::TRANSACTION_REQUEST, $firstApprover->id);
 
-        $this->put(route('material-requisition-form.update', $materialRequisitionForm->id), [
-            'project_name' => 'LINE EXTENSION',
-            'approved_by' => $newApprover->id,
-            'area_id' => 1,
-            'district' => 1,
-            'municipality' => 1,
-        ])->assertRedirect(route('material-requisition-form.index'));
+        $input = $this->validMaterialRequisitionFormInput($requester, ['approved_by' => $newApprover->id]);
+        unset($input['image_path']);
+
+        $this->put(route('material-requisition-form.update', $materialRequisitionForm->id), $input)
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('material-requisition-form.index'));
 
         $this->assertSame([$newApprover->id], $this->waitingRowsFor($materialRequisitionForm)->pluck('recipient_user_id')->map(fn ($id) => (int) $id)->all());
     }
 
     public function test_deleting_a_waiting_mrf_removes_its_pending_row_and_approved_ones_cannot_be_deleted(): void
     {
-        $this->actingAsUserWithPermissions(['material-requisition-form-delete']);
-        $waitingForm = $this->createMaterialRequisitionForm();
+        $requester = $this->actingAsUserWithPermissions(['material-requisition-form-delete']);
+        $waitingForm = $this->createMaterialRequisitionForm(['requested_id' => $requester->id]);
         $this->createMaterialRequisitionFormPending($waitingForm, MaterialRequisitionFormPendingService::TRANSACTION_REQUEST, $waitingForm->approved_id);
-        $approvedForm = $this->createMaterialRequisitionForm(['status' => MaterialRequisitionForm::STATUS_APPROVED]);
+        $approvedForm = $this->createMaterialRequisitionForm(['requested_id' => $requester->id, 'status' => MaterialRequisitionForm::STATUS_APPROVED]);
 
         $this->delete(route('material-requisition-form.destroy', $waitingForm->id))->assertRedirect(route('material-requisition-form.index'));
         $this->assertNull(MaterialRequisitionForm::find($waitingForm->id));
         $this->assertSame(0, Pending::where('table_name', 'material_requisition_forms')->where('table_id', $waitingForm->id)->count());
 
-        $this->delete(route('material-requisition-form.destroy', $approvedForm->id));
+        $this->delete(route('material-requisition-form.destroy', $approvedForm->id))->assertForbidden();
         $this->assertNotNull(MaterialRequisitionForm::find($approvedForm->id));
     }
 }

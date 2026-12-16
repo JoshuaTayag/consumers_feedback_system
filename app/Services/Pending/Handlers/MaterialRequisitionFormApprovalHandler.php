@@ -12,16 +12,25 @@ use Illuminate\Support\Collection;
 /** Approval of a new Material Requisition Form by the approver the requester picked. */
 class MaterialRequisitionFormApprovalHandler implements PendingApprovalHandler
 {
+    public function __construct(private readonly MaterialRequisitionFormPendingService $materialRequisitionFormPendingService)
+    {
+    }
+
     public function transactions(): array
     {
         return [MaterialRequisitionFormPendingService::TRANSACTION_REQUEST];
     }
 
+    /** Approving sends the MRF to CETD for processing (request type first). */
     public function approve(Pending $pending, User $approver): void
     {
-        $this->waitingRequestFor($pending)
+        $materialRequisitionForm = $this->waitingRequestFor($pending);
+
+        $materialRequisitionForm
             ->forceFill(['status' => MaterialRequisitionForm::STATUS_APPROVED, 'approved_by' => now()])
             ->save();
+
+        $this->materialRequisitionFormPendingService->approvedForProcessing($materialRequisitionForm, $approver);
     }
 
     public function disapprove(Pending $pending, User $approver, string $remarks): void
