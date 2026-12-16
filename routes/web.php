@@ -6,6 +6,11 @@ use App\Http\Controllers\DataManagement\BarangayController;
 use App\Http\Controllers\DataManagement\FeederController;
 use App\Http\Controllers\DataManagement\KwhMeterDamageCauseTypeController;
 use App\Http\Controllers\DataManagement\MunicipalityController;
+use App\Http\Controllers\Electrician\ElectricianActivityController;
+use App\Http\Controllers\Electrician\ElectricianComplaintController;
+use App\Http\Controllers\Electrician\ElectricianController;
+use App\Http\Controllers\Electrician\ElectricianLookupController;
+use App\Http\Controllers\Electrician\ElectricianReportController;
 use App\Http\Controllers\MaterialRequisitionForm;
 use App\Http\Controllers\Meter;
 use App\Http\Controllers\Pending;
@@ -149,7 +154,6 @@ Route::group(['middleware' => 'auth'], function () {
     Route::resource('lifeline', App\Http\Controllers\LifelineController::class);
     Route::post('lifeline-store-non-poor', [App\Http\Controllers\LifelineController::class, 'storeNonPoor'])->name('lifeline.store.non_poor');
     Route::get('fetch-accounts-records', [App\Http\Controllers\LifelineController::class, 'getAccountDetailsNotExisting'])->name('fetchAccounts');
-    Route::get('fetch-accounts', [App\Http\Controllers\LifelineController::class, 'getAccountDetails'])->name('fetchAllAccounts');
     Route::get('lifeline-approval', [App\Http\Controllers\LifelineController::class, 'approveLifelineIndex'])->name('approvedLifelineIndex');
     Route::put('lifeline-approval/{id}', [App\Http\Controllers\LifelineController::class, 'approveLifeline'])->name('LifelineUpdate');
     Route::put('lifeline-approval', [App\Http\Controllers\LifelineController::class, 'approveLifelineMultiple'])->name('LifelineMassUpdate');
@@ -215,24 +219,28 @@ Route::group(['middleware' => 'auth'], function () {
     Route::resource('meters', Meter\MeterController::class)->except(['create', 'edit']);
 
     // ELECTRICIAN
-    Route::resource('electrician', App\Http\Controllers\ElectricianController::class);
-    Route::get('electrician-complaints', [App\Http\Controllers\ElectricianController::class, 'electricianComplaintIndex'])->name('electricianComplaintIndex');
-    Route::get('electrician-complaint-create', [App\Http\Controllers\ElectricianController::class, 'electricianComplaintCreate'])->name('electricianComplaintCreate');
-    Route::post('electrician-complaint-store', [App\Http\Controllers\ElectricianController::class, 'electricianComplaintStore'])->name('electricianComplaintStore');
-    Route::delete('electrician-complaint-delete/{id}', [App\Http\Controllers\ElectricianController::class, 'electricianComplaintDelete'])->name('electricianComplaintDelete');
-    Route::delete('electrician-activity-delete/{id}', [App\Http\Controllers\ElectricianController::class, 'electricianActivityDelete'])->name('electricianActivityDelete');
-    Route::get('electrician-complaint-edit/{id}', [App\Http\Controllers\ElectricianController::class, 'electricianComplaintEdit'])->name('electricianComplaintEdit');
-    Route::put('electrician-complaint-update/{id}', [App\Http\Controllers\ElectricianController::class, 'electricianComplaintUpdate'])->name('electricianComplaintUpdate');
-    Route::put('electrician-activity-update/{id}', [App\Http\Controllers\ElectricianController::class, 'electricianActivityUpdate'])->name('electricianActivityUpdate');
-    Route::get('electrician-masterlist-report', [App\Http\Controllers\ElectricianController::class, 'electricianMasterlistReport'])->name('electricianMasterlistReport');
-    Route::get('electrician-masterlist-report-pdf', [App\Http\Controllers\ElectricianController::class, 'electricianMasterlistReportPdf'])->name('electricianMasterlistReportPdf');
-    Route::get('electrician-complaint-view/{id}', [App\Http\Controllers\ElectricianController::class, 'electricianComplaintView'])->name('electricianComplaintView');
-    Route::get('fetch-electrician', [App\Http\Controllers\ElectricianController::class, 'fetchElectricianApplication'])->name('fetchElectricianApplication');
-    Route::get('electrician-activities', [App\Http\Controllers\ElectricianController::class, 'electricianActivityIndex'])->name('electricianActivityIndex');
-    Route::get('electrician-activities/create', [App\Http\Controllers\ElectricianController::class, 'electricianActivityCreate'])->name('electricianActivityCreate');
-    Route::get('fetch-electricians', [App\Http\Controllers\ElectricianController::class, 'fetchElectricians'])->name('fetchElectricians');
-    Route::post('electrician-activity-store', [App\Http\Controllers\ElectricianController::class, 'electricianActivityStore'])->name('electricianActivityStore');
-    Route::get('electrician-activity-edit/{id}', [App\Http\Controllers\ElectricianController::class, 'electricianActivityEdit'])->name('electricianActivityEdit');
+    Route::resource('electrician', ElectricianController::class)->except('show');
+    Route::get('electrician-complaint-view/{electrician}', [ElectricianController::class, 'complaints'])->name('electricianComplaintView');
+
+    Route::get('electrician-complaints', [ElectricianComplaintController::class, 'index'])->name('electricianComplaintIndex');
+    Route::get('electrician-complaint-create', [ElectricianComplaintController::class, 'create'])->name('electricianComplaintCreate');
+    Route::post('electrician-complaint-store', [ElectricianComplaintController::class, 'store'])->name('electricianComplaintStore');
+    Route::get('electrician-complaint-edit/{electricianComplaint}', [ElectricianComplaintController::class, 'edit'])->name('electricianComplaintEdit');
+    Route::put('electrician-complaint-update/{electricianComplaint}', [ElectricianComplaintController::class, 'update'])->name('electricianComplaintUpdate');
+    Route::delete('electrician-complaint-delete/{electricianComplaint}', [ElectricianComplaintController::class, 'destroy'])->name('electricianComplaintDelete');
+    Route::get('electrician-complaint-attachment/{electricianComplaint}', [ElectricianComplaintController::class, 'attachment'])->name('electricianComplaintAttachment');
+
+    Route::get('electrician-activities', [ElectricianActivityController::class, 'index'])->name('electricianActivityIndex');
+    Route::get('electrician-activities/create', [ElectricianActivityController::class, 'create'])->name('electricianActivityCreate');
+    Route::post('electrician-activity-store', [ElectricianActivityController::class, 'store'])->name('electricianActivityStore');
+    Route::get('electrician-activity-edit/{electricianActivity}', [ElectricianActivityController::class, 'edit'])->name('electricianActivityEdit');
+    Route::put('electrician-activity-update/{electricianActivity}', [ElectricianActivityController::class, 'update'])->name('electricianActivityUpdate');
+    Route::delete('electrician-activity-delete/{electricianActivity}', [ElectricianActivityController::class, 'destroy'])->name('electricianActivityDelete');
+    Route::get('fetch-electricians', [ElectricianLookupController::class, 'electricians'])->name('fetchElectricians');
+    Route::get('fetch-accounts', [ElectricianLookupController::class, 'accounts'])->name('fetchAllAccounts');
+
+    Route::get('electrician-masterlist-report', [ElectricianReportController::class, 'index'])->name('electricianMasterlistReport');
+    Route::get('electrician-masterlist-report-pdf', [ElectricianReportController::class, 'pdf'])->name('electricianMasterlistReportPdf');
     // Strucutures
     // Route::resource('signatory', App\Http\Controllers\SignatoryController::class);
 
