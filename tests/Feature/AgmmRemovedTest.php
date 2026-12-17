@@ -34,6 +34,6 @@ class AgmmRemovedTest extends DatabaseTestCase
     {
         $this->actingAsUserWithPermissions();
 
-        $this->get('/home')->assertOk()->assertDontSee('AGMA PRE-REGISTRATION')->assertSee('MEMBERSHIP');
+        $this->get('/home')->assertOk()->assertDontSee('AGMA PRE-REGISTRATION')->assertSee('Needs your action');
     }
 }

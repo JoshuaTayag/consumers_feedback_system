@@ -1,523 +1,315 @@
 @php
-    use Carbon\Carbon;
+  use App\Models\ChangeMeterRequest;
+  use App\Services\Billing\ConsumerLedgerService;
+  use Carbon\Carbon;
+
+  $formatDate = fn ($value, string $format = 'M d, Y') => filled($value) ? Carbon::parse($value)->format($format) : '—';
+  $changeMeterStatusLabels = [
+      ChangeMeterRequest::STATUS_ACTED_NOT_COMPLETED => ['Acted - not completed', 'warning'],
+      ChangeMeterRequest::STATUS_ACTED_COMPLETED => ['Acted - completed', 'success'],
+      ChangeMeterRequest::STATUS_DISPATCHED => ['Dispatched', 'info'],
+  ];
 @endphp
 @extends('layouts.app')
 
 @section('content')
 <div class="container">
-  <div class="row justify-content-center">
-      <div class="col-lg-12">
-          <div class="card">
-            <div class="card-header">
-              <div class="row align-items-center">
-                  <div class="col-lg-6">
-                      <span class="mb-0 align-middle fs-3">Ledger</span>
-                  </div>
-              </div>
-            </div>
-            <div class="card-body">
-              <div class="row" id="show_data">
-                <form action="{{ route('ledger.search') }}" method="GET">
-                  <div class="row p-3">
-                    <div class="col-lg-3">
-                        <input type="text" placeholder="Search by Account No." id="search_account_no" name="account_no" class="form-control" value="{{ request('account_no') }}">
-                    </div>
-                    <!-- <div class="col-lg-3"> -->
-                        <input type="hidden" placeholder="Search by Name" id="search_name" name="account_name" class="form-control" value="{{ request('account_name') }}">
-                    <!-- </div> -->
-                    <div class="col-lg-3">
-                      <div class="mb-2">
-                        <select class="form-control" id="electric_service_details" name="electric_service_details">
-                        </select>
-                      </div>
-                    </div>
-                    <div class="col-lg-3">
-                        <input type="text" placeholder="Search by Meter No" id="search_serial_no" name="serial_no" class="form-control" value="{{ request('serial_no') }}">
-                    </div>
-                    <div class="col-lg-3">
-                      <button type="submit" class="btn btn-info"><i class="fa fa-search"></i> Search</button>
-                      <button type="button" class="btn btn-info" onclick="clearSearch()"> <i class="fa fa-eraser"></i> Clear</button>
-                    </div>
-                  </div>
-                </form>
-              </div>
-            </div>
+  {{-- Search --}}
+  <div class="card shadow-sm list-card mb-3">
+    <div class="card-header list-card-header">
+      <h4 class="list-card-title mb-0"><i class="fas fa-file-invoice me-1"></i> Ledger</h4>
+    </div>
+    <div class="card-body">
+      <form method="GET" action="{{ route('ledger.index') }}" class="row g-2">
+        <div class="col-12 col-md-8 col-lg-6">
+          <div class="input-group">
+            <span class="input-group-text"><i class="fas fa-search"></i></span>
+            <input type="text" class="form-control" name="search" value="{{ $searchText }}" maxlength="60" autofocus
+                   placeholder="Account no., name or meter no." aria-label="Account no., name or meter no.">
+            <button class="btn btn-primary" type="submit">Search</button>
           </div>
-          <div class="card mt-4">
-            <div class="card-header fs-5">
-              Account Details
-            </div>
-            <div class="card-body">
-              <div class="row">
-                <div class="col-lg-1">
-                  <div class="mb-2">
-                    <label class="form-label mb-1">Account No.  </label>
-                    <input class="form-control form-control-sm fw-bold" name="account_name" id="account_name" type='text'
-                      value="{{ isset($account) && $account !== null ? (strlen($account->{'Accnt No'}) === 10 ? substr($account->{'Accnt No'}, 0, 2) . '-' . substr($account->{'Accnt No'}, 2, 4) . '-' . substr($account->{'Accnt No'}, 6, 4) : $account->{'Accnt No'}) : ''}}" 
-                      readonly>
-                  </div>
-                </div>
-                <div class="col-lg-3">
-                  <div class="mb-2">
-                    <label class="form-label mb-1">Name </label>
-                    <input class="form-control form-control-sm" name="account_name" id="account_name" value="{{ isset($account) && $account !== null ? $account->{'Name'} : ''}}" readonly>
-                  </div>
-                </div>
-                <div class="col-lg-3">
-                  <div class="mb-2">
-                    <label class="form-label mb-1">Address </label>
-                    <input class="form-control form-control-sm" name="address" id="address" value="{{ isset($account) && $account !== null ? $account->{'Address'} : ''}}" readonly>
-                  </div>
-                </div>
-                <div class="col-lg-1">
-                  <div class="mb-2">
-                    <label class="form-label mb-1">Type </label>
-                    <input class="form-control form-control-sm" name="type" id="type" value="{{ isset($account) && $account !== null ? $account->{'Cons Type'} : ''}}" readonly>
-                  </div>
-                </div>
-                <div class="col-lg-1">
-                  <div class="mb-2">
-                    <label class="form-label mb-1">Lifeliner </label>
-                    <input class="form-control form-control-sm" name="name" id="name" value="{{ isset($account) && $account->{'LFflag'} !== null ? $account->{'LFflag'} : 'No'}}" readonly>
-                  </div>
-                </div>
-                <div class="col-lg-1">
-                  <div class="mb-2">
-                    <label class="form-label mb-1">Date of application </label>
-                    <input class="form-control form-control-sm" name="name" id="name" value="{{ isset($account) && $account->{'LFdate'} ? Carbon::parse($account->{'LFdate'})->format('m/d/Y') : 'N/A'}}" readonly>
-                  </div>
-                </div>
-                <div class="col-lg-2">
-                  <div class="mb-2">
-                    <label class="form-label mb-1">Present SR# </label>
-                    <input class="form-control form-control-sm" name="serial_no" id="serial_no" value="{{ isset($account) && $account !== null ? $account->{'Serial No'} : ''}}" readonly>
-                  </div>
-                </div>
-                <div class="col-lg-2">
-                  <div class="mb-2">
-                    <label class="form-label mb-1">Brand </label>
-                    <input class="form-control form-control-sm" name="brand" id="brand" value="{{ isset($account) && $account !== null ? $account->{'Brand'} : ''}}" readonly>
-                  </div>
-                </div>
-                <div class="col-lg-2">
-                  <div class="mb-2">
-                    <label class="form-label mb-1">NOMA </label>
-                    <input class="form-control form-control-sm" name="name" id="name" value="{{ isset($account) && $account !== null ? $account->{'Noma'} : ''}}" readonly>
-                  </div>
-                </div>
-                <div class="col">
-                  <div class="mb-2">
-                    <label class="form-label mb-1">Latest Reading Date </label>
-                    <input class="form-control form-control-sm" name="name" id="name" value="{{ isset($account) && $account !== null && !empty($account->{'LatestDateRdng'}) ? Carbon::parse($account->{'LatestDateRdng'})->format('m/d/Y') : ''}}" readonly>
-                  </div>
-                </div>
-                <div class="col">
-                  <div class="mb-2">
-                    <label class="form-label mb-1">Sequence No. </label>
-                    <input class="form-control form-control-sm" name="name" id="name" value="{{ isset($account) && $account !== null ? $account->{'Seq-No'} : ''}}" readonly>
-                  </div>
-                </div>
-                <div class="col">
-                  <div class="mb-2">
-                    <label class="form-label mb-1">Book No. </label>
-                    <input class="form-control form-control-sm" name="name" id="name" value="{{ isset($account) && $account !== null ? $account->{'Book No'} : ''}}" readonly>
-                  </div>
-                </div>
-                <div class="col">
-                  <div class="mb-2">
-                    <label class="form-label mb-1">Date Of Entry </label>
-                    <input class="form-control form-control-sm" name="name" id="name" value="{{ isset($account) && $account !== null && !empty($account->{'Date'}) ? Carbon::parse($account->{'Date'})->format('m/d/Y') : ''}}" readonly>
-                  </div>
-                </div>
-                <div class="col">
-                  <div class="mb-2">
-                    <label class="form-label mb-1">Active </label>
-                    <input class="form-control form-control-sm" name="name" id="name" value="{{ isset($account) && $account->{'Acct Stat'} !== null ? 'Yes' : 'No'}}" readonly>
-                  </div>
-                </div>
-                <div class="col-lg-12">
-                  <div class="mb-2">
-                    <label class="form-label mb-1">Remarks </label>
-                    <textarea class="form-control" name="remarks" id="remarks" readonly>{{ isset($account) && $account->{'Remarks'} !== null ? $account->{'Remarks'} : ''}}</textarea>
-                  </div>
-                </div>
-                {{-- {{dd($account->Latitude)}} --}}
-                <div class="col-lg-10">
-                  <div class="mb-2">
-                    <p class="form-label mb-1">CM History:</p>
-                    @if(isset($change_meters))
-                      @foreach ($change_meters as $key => $change_meter)
-                      <a href="{{ route('viewCM', $key) }}" type="submit" target="_blank"><span class="badge my-1 rounded-pill bg-primary">{{$change_meter}}</span></a>
-                      @endforeach
-                    @endif
-                    
-                    {{-- <span>{{$change_meters}}</span> --}}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div class="card mt-4">
-            <div class="card-header fs-5">
-              Account Details
-            </div>
-            <div class="card-body">
-              <table class="table table-striped table-bordered border-primary">
-                <thead>
-                  <tr>
-                    <td>Date</td>
-                    <!-- <td>Account No</td> -->
-                    <td>Previous Reading</td>
-                    <td>Present Reading</td>
-                    <td>KHW Used</td>
-                    <td>Amount</td>
-                    <td>Billed By</td>
-                    <td>Due Date</td>
-                    <td>Collection Outlet</td>
-                  </tr>
-                </thead>
-                <tbody>
-                  @if(isset($ledger_history))
-                    @foreach ($ledger_history as $key => $history)
-                      <tr>
-                        <td>{{ date('F j, Y', strtotime($history->BillDate)) }}</td>
-                        <!-- <td>{{ $history->{'Account No'} }}</td> -->
-                        <td>{{ $history->HisPrev }}</td>
-                        <td>{{ $history->{'Present Reading'} }}</td>
-                        <td>{{ $history->{'KWH Used'} }}</td>
-                        <td>{{ $history->{'BillAmt'} }}</td>
-                        <td>{{ $history->{'Billed'} }}</td>
-                        <td>{{ date('F j, Y', strtotime($history->DueDate)) }}</td>
-                        <td></td>
-                      </tr>
-                    @endforeach
-                  @endif
-                </tbody>
-              </table>
-            </div>
-          </div>
-          <div class="card mt-4">
-            <div class="card-header fs-5">
-              Kwh used
-            </div>
-            <div class="card-body">
-              <div id="chartdiv"></div>
-            </div>
-          </div>
-          <div class="card mt-4">
-            <div class="card-header fs-5">
-              Location
-            </div>
-            <div class="card-body">
-              <div id="map"></div>
-                @if(!isset($account) || empty($account->Latitude) || empty($account->Longitude))
-                    <div class="alert alert-info mt-2">
-                        <i class="fa fa-info-circle"></i> Location coordinates not available for this account.
-                    </div>
-                @endif
-            </div>
-          </div>
-      </div>
+          <small class="text-muted">e.g. 10-1234-5678, DELA CRUZ, or part of a meter no.</small>
+        </div>
+      </form>
+    </div>
   </div>
+
+  {{-- Several matches: pick one --}}
+  @if ($searchResults !== null)
+    <div class="card shadow-sm list-card mb-3">
+      <div class="card-header list-card-header">
+        <h5 class="list-card-title mb-0">
+          {{ $searchResults->count() }}{{ $searchResults->count() >= ConsumerLedgerService::MAX_SEARCH_RESULTS ? '+' : '' }} {{ Str::plural('account', $searchResults->count()) }} found for "{{ $searchText }}"
+        </h5>
+      </div>
+      <div class="card-body">
+        @if ($searchResults->count() >= ConsumerLedgerService::MAX_SEARCH_RESULTS)
+          <div class="alert alert-info py-2"><i class="fas fa-info-circle"></i> Showing the first {{ ConsumerLedgerService::MAX_SEARCH_RESULTS }}. Type more of the name or number to narrow the search.</div>
+        @endif
+        <div class="table-responsive">
+          <table class="table table-hover align-middle">
+            <thead>
+              <tr>
+                <th>Account No.</th>
+                <th>Name</th>
+                <th class="d-none d-md-table-cell">Address</th>
+                <th class="d-none d-sm-table-cell">Meter No.</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              @forelse ($searchResults as $result)
+                <tr>
+                  <td class="text-nowrap"><a class="fw-bold" href="{{ route('ledger.index', ['account' => $result->{'Accnt No'}, 'search' => $searchText]) }}">{{ ConsumerLedgerService::formatAccountNumber($result->{'Accnt No'}) }}</a></td>
+                  <td>
+                    <a class="text-reset" href="{{ route('ledger.index', ['account' => $result->{'Accnt No'}, 'search' => $searchText]) }}">{{ $result->Name }}</a>
+                    <div class="small text-muted d-md-none">{{ $result->Address }}</div>
+                  </td>
+                  <td class="d-none d-md-table-cell">{{ $result->Address }}</td>
+                  <td class="d-none d-sm-table-cell">{{ $result->{'Serial No'} ?: '—' }}</td>
+                  <td>
+                    @if (ConsumerLedgerService::isActive($result))
+                      <span class="badge bg-success">Active</span>
+                    @else
+                      <span class="badge bg-secondary">Inactive</span>
+                    @endif
+                  </td>
+                </tr>
+              @empty
+                <x-list.empty-row colspan="5" message="No accounts match your search." />
+              @endforelse
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  @endif
+
+  {{-- One account --}}
+  @isset($account)
+    @php($isActive = ConsumerLedgerService::isActive($account))
+    <div class="card shadow-sm list-card mb-3">
+      <div class="card-header list-card-header">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <div class="min-w-0">
+            <h4 class="list-card-title mb-0 text-break">{{ $account->Name }}</h4>
+            <div class="small">{{ ConsumerLedgerService::formatAccountNumber($account->{'Accnt No'}) }} · {{ $account->Address }}</div>
+          </div>
+          <div class="d-flex flex-wrap gap-1">
+            <span class="badge {{ $isActive ? 'bg-success' : 'bg-secondary' }}">{{ $isActive ? 'Active' : 'Inactive' }}</span>
+            @if (filled($account->LFflag) && strtoupper($account->LFflag) !== 'NO')
+              <span class="badge bg-info text-dark">Lifeliner</span>
+            @endif
+          </div>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="row g-3 small">
+          @foreach ([
+            'Type' => $account->{'Cons Type'} ?: '—',
+            'Present Meter No.' => $account->{'Serial No'} ?: '—',
+            'Brand' => $account->Brand ?: '—',
+            'NOMA' => $account->Noma ?: '—',
+            'Book No.' => $account->{'Book No'} ?: '—',
+            'Sequence No.' => $account->{'Seq-No'} ?: '—',
+            'Latest Reading' => $formatDate($account->LatestDateRdng),
+            'Date of Entry' => $formatDate($account->Date),
+            'Lifeline' => filled($account->LFflag) ? $account->LFflag : 'No',
+            'Lifeline Applied' => $formatDate($account->LFdate),
+          ] as $detailLabel => $detailValue)
+            <div class="col-6 col-md-4 col-lg-2">
+              <div class="text-muted">{{ $detailLabel }}</div>
+              <div class="fw-semibold text-break">{{ $detailValue }}</div>
+            </div>
+          @endforeach
+          @if (filled($account->Remarks))
+            <div class="col-12">
+              <div class="text-muted">Remarks</div>
+              <div class="text-break">{{ $account->Remarks }}</div>
+            </div>
+          @endif
+          <div class="col-12">
+            <div class="text-muted">Change Meter History</div>
+            @forelse ($changeMeterRequests as $changeMeterRequest)
+              @php([$statusLabel, $statusTone] = $changeMeterStatusLabels[(int) $changeMeterRequest->status] ?? ['Pending', 'secondary'])
+              <a href="{{ route('viewCM', $changeMeterRequest->id) }}" target="_blank" rel="noopener" class="badge rounded-pill bg-{{ $statusTone }} text-decoration-none me-1 mb-1 {{ in_array($statusTone, ['warning', 'info'], true) ? 'text-dark' : '' }}"
+                 title="{{ $statusLabel }}">{{ $changeMeterRequest->control_no }}</a>
+            @empty
+              <span>None</span>
+            @endforelse
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {{-- Bills --}}
+    <div class="card shadow-sm list-card mb-3">
+      <div class="card-header list-card-header">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <h5 class="list-card-title mb-0"><i class="fas fa-receipt me-1"></i> Bills</h5>
+          @if ($unpaidSummary['count'] > 0)
+            <span class="badge bg-danger fs-6">{{ $unpaidSummary['count'] }} unpaid · ₱{{ number_format($unpaidSummary['total'], 2) }}</span>
+          @elseif ($bills->isNotEmpty())
+            <span class="badge bg-success fs-6">All paid</span>
+          @endif
+        </div>
+      </div>
+      <div class="card-body">
+        @if ($bills->count() >= ConsumerLedgerService::MAX_BILLS)
+          <div class="alert alert-info py-2"><i class="fas fa-info-circle"></i> Showing the latest {{ ConsumerLedgerService::MAX_BILLS }} bills.</div>
+        @endif
+        <div class="table-responsive">
+          <table class="table table-hover align-middle">
+            <thead>
+              <tr>
+                <th>Bill Date</th>
+                <th class="text-end d-none d-md-table-cell">Previous</th>
+                <th class="text-end d-none d-md-table-cell">Present</th>
+                <th class="text-end">kWh</th>
+                <th class="text-end">Amount</th>
+                <th class="d-none d-lg-table-cell">Billed By</th>
+                <th class="d-none d-sm-table-cell">Due Date</th>
+                <th>Payment</th>
+              </tr>
+            </thead>
+            <tbody>
+              @forelse ($bills as $bill)
+                <tr>
+                  <td class="text-nowrap">
+                    {{ $formatDate($bill->BillDate) }}
+                    <div class="small text-muted d-sm-none">Due {{ $formatDate($bill->DueDate) }}</div>
+                  </td>
+                  <td class="text-end d-none d-md-table-cell">{{ number_format((float) $bill->HisPrev) }}</td>
+                  <td class="text-end d-none d-md-table-cell">{{ number_format((float) $bill->{'Present Reading'}) }}</td>
+                  <td class="text-end">{{ number_format((float) $bill->{'KWH Used'}) }}</td>
+                  <td class="text-end text-nowrap">₱{{ number_format((float) $bill->BillAmt, 2) }}</td>
+                  <td class="d-none d-lg-table-cell">{{ $bill->Billed ?: '—' }}</td>
+                  <td class="d-none d-sm-table-cell text-nowrap">{{ $formatDate($bill->DueDate) }}</td>
+                  <td class="text-nowrap">
+                    @if ($bill->is_paid)
+                      <span class="badge bg-success">Paid</span> <span class="small">OR {{ $bill->PaidOR }}</span>
+                    @else
+                      <span class="badge bg-danger">Unpaid</span>
+                    @endif
+                  </td>
+                </tr>
+              @empty
+                <x-list.empty-row colspan="8" message="No bills in the ledger for this account." />
+              @endforelse
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    {{-- kWh used per month --}}
+    <div class="card shadow-sm list-card mb-3">
+      <div class="card-header list-card-header">
+        <h5 class="list-card-title mb-0"><i class="fas fa-chart-area me-1"></i> kWh Used per Month</h5>
+      </div>
+      <div class="card-body">
+        @if (count($monthlyKwh) > 0)
+          <div id="kwh_chart" class="ledger-chart"></div>
+        @else
+          <div class="text-muted">No kWh history for this account.</div>
+        @endif
+      </div>
+    </div>
+
+    {{-- Location --}}
+    <div class="card shadow-sm list-card mb-3">
+      <div class="card-header list-card-header">
+        <h5 class="list-card-title mb-0"><i class="fas fa-map-marker-alt me-1"></i> Location</h5>
+      </div>
+      <div class="card-body">
+        @if ($coordinates && $googleMapsKey)
+          <div id="account_map" class="ledger-map"></div>
+          <small class="text-muted">{{ $coordinates['lat'] }}, {{ $coordinates['lng'] }}</small>
+        @elseif ($coordinates)
+          <div class="text-muted">Coordinates: {{ $coordinates['lat'] }}, {{ $coordinates['lng'] }} (the map key is not set up).</div>
+        @else
+          <div class="text-muted"><i class="fas fa-info-circle"></i> No location coordinates for this account.</div>
+        @endif
+      </div>
+    </div>
+  @endisset
 </div>
 @endsection
-@section('script')
-<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
-<script src="https://cdn.amcharts.com/lib/5/index.js"></script>
-<script src="https://cdn.amcharts.com/lib/5/xy.js"></script>
-<script src="https://cdn.amcharts.com/lib/5/themes/Animated.js"></script>
-<script>
-  $(document).ready(function () {
-    const selectedAccountName = "{{ request('account_name') }}";
 
-    $('.js-example-basic-single').select2({
-        theme: "classic"
-    });
-
-    $( "#electric_service_details" ).select2({
-      ajax: { 
-        url: "{{route('getAccountName')}}",
-        type: "get",
-        dataType: 'json',
-        data: function (params) {
-          return {
-              // _token: '{{csrf_token()}}',
-              search: params.term, // search term
-              byName: '1',
-              page: params.page
-          };
-        },
-        processResults:function (results, params){
-          params.page = params.page||1;
-
-          return{
-            results:results.data,
-            pagination:{
-              more:results.last_page!=params.page
-            },
-          }
-        },
-        cache: true
-      },
-      // placeholder:'Search Account Number',
-      templateResult: templateResult,
-      templateSelection: templateSelection,
-    });
-
-    function templateResult(data){
-    if (data.loading){
-      return data.text
-    }
-    return data.Name
-    }
-
-    function templateSelection(data){
-      // Set the hidden input value to the selected name
-      $('#search_name').val(data.Name);
-      return data.Name
-    }
-
-    // Set the initial selection if `selectedAccountId` and `selectedAccountName` exist
-    if (selectedAccountName) {
-        const newOption = new Option(selectedAccountName, true);
-        $('#electric_service_details').append(newOption).trigger('change');
-    }
-  })
-
-  function clearSearch() {
-    $('#search_account_no').val('');
-    $('#search_name').val('');
-    $('#search_serial_no').val('');
-  }
-
-  am5.ready(function() {
-
-// Create root element
-// https://www.amcharts.com/docs/v5/getting-started/#Root_element
-var root = am5.Root.new("chartdiv");
-
-
-// Set themes
-// https://www.amcharts.com/docs/v5/concepts/themes/
-root.setThemes([
-  am5themes_Animated.new(root)
-]);
-
-root.dateFormatter.setAll({
-  dateFormat: "yyyy",
-  dateFields: ["valueX"]
-});
-
-var data = {!! json_encode($ledger_history_kwh) !!};
-
-data = data.map(item => ({
-    date: item.date,
-    value: parseInt(item.value, 10) // Convert value to integer
-}));
-
-  // Create chart
-  // https://www.amcharts.com/docs/v5/charts/xy-chart/
-  var chart = root.container.children.push(am5xy.XYChart.new(root, {
-    focusable: true,
-    panX: true,
-    panY: true,
-    wheelX: "panX",
-    wheelY: "zoomX",
-    pinchZoomX:true,
-    paddingLeft: 0
-  }));
-
-  var easing = am5.ease.linear;
-
-
-  // Create axes
-  // https://www.amcharts.com/docs/v5/charts/xy-chart/axes/
-  var xAxis = chart.xAxes.push(am5xy.DateAxis.new(root, {
-    maxDeviation: 0.1,
-    groupData: false,
-    baseInterval: {
-      timeUnit: "month",
-      count: 1
-    },
-    renderer: am5xy.AxisRendererX.new(root, {
-      minorGridEnabled: true,
-      minGridDistance: 100
-    }),
-    tooltip: am5.Tooltip.new(root, {})
-  }));
-
-  var yAxis = chart.yAxes.push(am5xy.ValueAxis.new(root, {
-    maxDeviation: 0.2,
-    renderer: am5xy.AxisRendererY.new(root, {})
-  }));
-
-
-  // Add series
-  // https://www.amcharts.com/docs/v5/charts/xy-chart/series/
-  var series = chart.series.push(am5xy.LineSeries.new(root, {
-    minBulletDistance: 10,
-    connect: false,
-    xAxis: xAxis,
-    yAxis: yAxis,
-    valueYField: "value",
-    valueXField: "date",
-    tooltip: am5.Tooltip.new(root, {
-      pointerOrientation: "horizontal",
-      labelText: "{valueY} kWh"
-    })
-  }));
-
-  series.fills.template.setAll({
-    fillOpacity: 0.2,
-    visible: true
-  });
-
-  series.strokes.template.setAll({
-    strokeWidth: 2
-  });
-
-
-  // Set up data processor to parse string dates
-  // https://www.amcharts.com/docs/v5/concepts/data/#Pre_processing_data
-  series.data.processor = am5.DataProcessor.new(root, {
-    dateFormat: "yyyy-MM-dd",
-    dateFields: ["date"]
-  });
-
-  series.data.setAll(data);
-
-  series.bullets.push(function() {
-    var circle = am5.Circle.new(root, {
-      radius: 6,
-      fill: root.interfaceColors.get("background"),
-      stroke: series.get("fill"),
-      strokeWidth: 4
-    })
-
-    return am5.Bullet.new(root, {
-      sprite: circle
-    })
-  });
-
-
-  // Add cursor
-  // https://www.amcharts.com/docs/v5/charts/xy-chart/cursor/
-  var cursor = chart.set("cursor", am5xy.XYCursor.new(root, {
-    xAxis: xAxis,
-    behavior: "none"
-  }));
-  cursor.lineY.set("visible", false);
-
-  // add scrollbar
-  chart.set("scrollbarX", am5.Scrollbar.new(root, {
-    orientation: "horizontal"
-  }));
-
-
-  // Make stuff animate on load
-  // https://www.amcharts.com/docs/v5/concepts/animations/
-  chart.appear(1000, 100);
-
-  }); // end am5.ready()
-</script>
-
-
-@if(isset($account) && !empty($account->Latitude) && !empty($account->Longitude))
-    <script>
-        function initMap() {
-            // Extract latitude and longitude
-            var lat = parseFloat({{ $account->Latitude }});
-            var lng = parseFloat({{ $account->Longitude }});
-
-            // Initialize map
-            var map = new google.maps.Map(document.getElementById('map'), {
-                center: { lat: lat, lng: lng },
-                zoom: 15,
-                mapTypeId: google.maps.MapTypeId.ROADMAP
-            });
-
-            // Add marker with info window
-            var marker = new google.maps.Marker({
-                position: { lat: lat, lng: lng },
-                map: map,
-                title: 'Account Location: {{ isset($account) ? $account->{"Name"} : "" }}',
-                animation: google.maps.Animation.DROP
-            });
-
-            // Create info window
-            var infoWindow = new google.maps.InfoWindow({
-                content: `
-                    <div style="padding: 10px;">
-                        <h6><strong>{{ isset($account) ? $account->{"Name"} : "" }}</strong></h6>
-                        <p><strong>Account No:</strong> {{ isset($account) ? $account->{"Accnt No"} : "" }}</p>
-                        <p><strong>Address:</strong> {{ isset($account) ? $account->{"Address"} : "" }}</p>
-                        <p><strong>Coordinates:</strong> ${lat}, ${lng}</p>
-                    </div>
-                `
-            });
-
-            // Open info window when marker is clicked
-            marker.addListener('click', function() {
-                infoWindow.open(map, marker);
-            });
-
-            // Auto-open info window
-            infoWindow.open(map, marker);
-        }
-
-        // Initialize map when page loads
-        window.onload = function() {
-            initMap();
-        };
-    </script>
-@else
-    <script>
-        function initMap() {
-            // Default map center (Philippines - Leyte area)
-            var map = new google.maps.Map(document.getElementById('map'), {
-                center: { lat: 11.040625, lng: 124.603475 }, 
-                zoom: 10,
-                mapTypeId: google.maps.MapTypeId.ROADMAP
-            });
-
-            // Add a default marker
-            var marker = new google.maps.Marker({
-                position: { lat: 11.040625, lng: 124.603475 },
-                map: map,
-                title: 'Leyte Electric Cooperative V'
-            });
-
-            console.log("Default location shown: Coordinates not available for this account.");
-        }
-
-        // Initialize map when page loads
-        window.onload = function() {
-            initMap();
-        };
-    </script>
-@endif
-
-<script async defer 
-    src="https://maps.googleapis.com/maps/api/js?key={{ env('GOOGLE_MAPS_API_KEY') }}&callback=initMap">
-</script>
-@endsection
 @section('style')
 <style>
-  .select2-container .select2-selection--single {
-    box-sizing: border-box;
-    cursor: pointer;
-    display: block;
-    height: 36px;
-    user-select: none;
-    -webkit-user-select: none;
-  }
-  #chartdiv {
-    width: 100%;
-    height: 500px;
-  }
-  #map {
-    height: 600px;
-    width: 100%;
+  .ledger-chart { width: 100%; height: 380px; }
+  .ledger-map { width: 100%; height: 420px; border-radius: .375rem; }
+  @media (max-width: 575.98px) {
+    .ledger-chart { height: 280px; }
+    .ledger-map { height: 300px; }
   }
 </style>
+@endsection
+
+@section('script')
+@isset($account)
+  @if (count($monthlyKwh) > 0)
+    <script src="https://cdn.amcharts.com/lib/5/index.js"></script>
+    <script src="https://cdn.amcharts.com/lib/5/xy.js"></script>
+    <script src="https://cdn.amcharts.com/lib/5/themes/Animated.js"></script>
+    <script>
+      am5.ready(function () {
+        const monthlyKwh = @json($monthlyKwh);
+        const chartRoot = am5.Root.new('kwh_chart');
+        chartRoot.setThemes([am5themes_Animated.new(chartRoot)]);
+
+        const chart = chartRoot.container.children.push(am5xy.XYChart.new(chartRoot, {
+          panX: true, panY: false, wheelX: 'panX', wheelY: 'zoomX', pinchZoomX: true, paddingLeft: 0
+        }));
+
+        const monthAxis = chart.xAxes.push(am5xy.DateAxis.new(chartRoot, {
+          baseInterval: { timeUnit: 'month', count: 1 },
+          renderer: am5xy.AxisRendererX.new(chartRoot, { minGridDistance: 70 }),
+          tooltip: am5.Tooltip.new(chartRoot, {})
+        }));
+        const kwhAxis = chart.yAxes.push(am5xy.ValueAxis.new(chartRoot, {
+          min: 0,
+          renderer: am5xy.AxisRendererY.new(chartRoot, {})
+        }));
+
+        const kwhSeries = chart.series.push(am5xy.LineSeries.new(chartRoot, {
+          xAxis: monthAxis, yAxis: kwhAxis, valueYField: 'kwh', valueXField: 'month',
+          tooltip: am5.Tooltip.new(chartRoot, { labelText: '{valueX.formatDate("MMM yyyy")}: {valueY} kWh' })
+        }));
+        kwhSeries.fills.template.setAll({ fillOpacity: 0.2, visible: true });
+        kwhSeries.strokes.template.setAll({ strokeWidth: 2 });
+        kwhSeries.data.processor = am5.DataProcessor.new(chartRoot, { dateFormat: 'yyyy-MM-dd', dateFields: ['month'] });
+        kwhSeries.data.setAll(monthlyKwh);
+
+        chart.set('cursor', am5xy.XYCursor.new(chartRoot, { xAxis: monthAxis, behavior: 'none' }));
+        chart.set('scrollbarX', am5.Scrollbar.new(chartRoot, { orientation: 'horizontal' }));
+
+        // Start on the last 3 years; drag the scrollbar for older months.
+        if (monthlyKwh.length > 36) {
+          kwhSeries.events.once('datavalidated', function () {
+            monthAxis.zoomToDates(new Date(monthlyKwh[monthlyKwh.length - 36].month), new Date(monthlyKwh[monthlyKwh.length - 1].month));
+          });
+        }
+        chart.appear(800, 100);
+      });
+    </script>
+  @endif
+
+  @if ($coordinates && $googleMapsKey)
+    <script>
+      function initAccountMap() {
+        const accountPosition = @json($coordinates);
+        const accountMap = new google.maps.Map(document.getElementById('account_map'), { center: accountPosition, zoom: 16 });
+        const accountMarker = new google.maps.Marker({ position: accountPosition, map: accountMap, title: @json($account->Name) });
+        const accountInfo = new google.maps.InfoWindow();
+        accountInfo.setContent(Object.assign(document.createElement('div'), {
+          innerText: @json($account->Name."\n".ConsumerLedgerService::formatAccountNumber($account->{'Accnt No'})."\n".$account->Address)
+        }));
+        accountMarker.addListener('click', () => accountInfo.open(accountMap, accountMarker));
+      }
+    </script>
+    <script async defer src="https://maps.googleapis.com/maps/api/js?key={{ urlencode($googleMapsKey) }}&callback=initAccountMap"></script>
+  @endif
+@endisset
 @endsection

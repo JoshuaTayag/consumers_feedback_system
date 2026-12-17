@@ -31,6 +31,7 @@ class ElectricianController extends Controller
     {
         $searchText = trim((string) $request->query('search', ''));
         $statusFilter = (string) $request->query('status', '');
+        $validityFilter = (string) $request->query('validity', '');
 
         $electricians = Electrician::query()
             ->with(['address.district', 'address.municipality', 'address.barangay'])
@@ -43,11 +44,12 @@ class ElectricianController extends Controller
                 });
             })
             ->when(array_key_exists((int) $statusFilter, Electrician::STATUS_LABELS), fn ($query) => $query->where('application_status', (int) $statusFilter))
+            ->when(array_key_exists($validityFilter, Electrician::VALIDITY_FILTER_LABELS), fn ($query) => $query->withValidity($validityFilter))
             ->orderByDesc('id')
             ->paginate(10)
             ->withQueryString();
 
-        return view('electrician.index', compact('electricians', 'searchText', 'statusFilter'));
+        return view('electrician.index', compact('electricians', 'searchText', 'statusFilter', 'validityFilter'));
     }
 
     public function create(): View

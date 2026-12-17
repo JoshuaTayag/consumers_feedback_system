@@ -12,12 +12,20 @@
 
     <x-slot:filters>
       <x-list.search :action="route('electrician.index')" :value="$searchText" placeholder="Application no., first or last name"
-                     :clear-url="route('electrician.index')" :is-filtered="$searchText !== '' || $statusFilter !== ''">
+                     :clear-url="route('electrician.index')" :is-filtered="$searchText !== '' || $statusFilter !== '' || $validityFilter !== ''">
         <div class="col-8 col-md-3 col-lg-2">
           <select class="form-select" name="status" onchange="this.form.submit()" aria-label="Status">
             <option value="">All status</option>
             @foreach (\App\Models\Electrician::STATUS_LABELS as $statusValue => $statusName)
               <option value="{{ $statusValue }}" @selected($statusFilter === (string) $statusValue)>{{ $statusName }}</option>
+            @endforeach
+          </select>
+        </div>
+        <div class="col-8 col-md-3 col-lg-2">
+          <select class="form-select" name="validity" onchange="this.form.submit()" aria-label="Validity">
+            <option value="">Any validity</option>
+            @foreach (\App\Models\Electrician::VALIDITY_FILTER_LABELS as $validityValue => $validityName)
+              <option value="{{ $validityValue }}" @selected($validityFilter === $validityValue)>{{ $validityName }}</option>
             @endforeach
           </select>
         </div>
