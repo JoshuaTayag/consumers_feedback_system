@@ -40,8 +40,6 @@ Route::get('agmm-verified-registration/{id}', [App\Http\Controllers\AgmmControll
     ->middleware('auth:sanctum')
     ->name('getVerifiedRegistration');
 
-Route::get('fetch-members/', [App\Http\Controllers\MembershipController::class, 'getMembers']);
-
 Route::get('fetch-account/{account_no}', 'App\Http\Controllers\AccountLedgerController@fetchAccount');
 Route::get('fetch-account/{type}/{value}', 'App\Http\Controllers\AccountLedgerController@fetchAccountDetails');
 

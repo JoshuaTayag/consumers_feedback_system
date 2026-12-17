@@ -10,9 +10,11 @@
           HOUSE WIRING &raquo;
         </a>
         <ul class="dropdown-menu dropdown-submenu">
+          @canany(['pre-membership-list', 'pre-membership-create', 'pre-membership-edit', 'pre-membership-delete'])
           <li>
             <a class="dropdown-item" href="{{ route('pre_membership_index') }}">PRE-MEMBERSHIP</a>
           </li>
+          @endcanany
 
           <!-- <li>
             <a class="dropdown-item" href="#">PRE-MEMBERSHIP &raquo; </a>
@@ -26,9 +28,11 @@
             </ul>
           </li> -->
 
+          @canany(['membership-list', 'membership-create', 'membership-edit', 'membership-delete'])
           <li>
             <a class="dropdown-item" href="{{ route('membership.index') }}">MEMBERSHIP</a>
           </li>
+          @endcanany
           <li>
             <a class="dropdown-item" href="#">SERVICE CONNECT ORDER &raquo; </a>
             <ul class="dropdown-menu dropdown-submenu">
