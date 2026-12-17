@@ -1,84 +1,52 @@
 @extends('layouts.app')
 
 @section('content')
-@php
-  $permissionGroups = $permission
-    ->groupBy(fn ($value) => Str::beforeLast($value->name, '-'))
-    ->sortKeys();
-@endphp
-<div class="container">
-  <div class="row justify-content-center">
-    <div class="col-lg-12">
-      <div class="card">
-        <div class="card-header">
-          <div class="row align-items-center">
-              <div class="col-lg-6">
-                  <span class="mb-0 align-middle fs-3">Create New Role</span>
-              </div>
-              <div class="col-lg-6 text-end">
-                <a class="btn btn-primary" href="{{ route('roles.index') }}"> Back </a>
-              </div>
-          </div>
-        </div>
-        <div class="card-body">
-          {!! Form::open(array('route' => 'roles.store','method'=>'POST')) !!}
-          <div class="row">
-              <div class="col-xs-12 col-sm-12 col-md-12 mb-2">
-                  <div class="form-group">
-                      <strong>Name:</strong>
-                      {!! Form::text('name', null, array('placeholder' => 'Name','class' => 'form-control')) !!}
-                  </div>
-              </div>
-              <div class="col-xs-12 col-sm-12 col-md-12">
-                  <div class="form-group">
-                      <strong>Permission:</strong>
-                      <br/>
-                      <div class="row">
-                        <div class="col-lg-3">
-                          <input type="checkbox" id="checkAll" > Check All
-                        </div>
-                        <div class="col-lg-12 py-0 my-0">
-                          <hr>
-                        </div>
-                      </div>
-                      <div class="row g-3">
-                        @foreach($permissionGroups as $groupName => $groupPermissions)
-                          <div class="col-lg-12">
-                            <div class="border rounded p-3">
-                              <h6 class="fw-bold text-capitalize mb-3">
-                                <i class="fas fa-folder-open me-2"></i>{{ str_replace('-', ' ', $groupName) }}
-                              </h6>
-                              <div class="row">
-                                @foreach($groupPermissions->sortBy('name') as $value)
-                                  <div class="col-lg-3 mb-2">
-                                    <label class="d-flex align-items-center gap-2">
-                                      {{ Form::checkbox('permission[]', $value->id, false, array('class' => 'name')) }}
-                                      <span>{{ $value->name }}</span>
-                                    </label>
-                                  </div>
-                                @endforeach
-                              </div>
-                            </div>
-                          </div>
-                        @endforeach
-                      </div>
-                  </div>
-              </div>
-              <div class="col-xs-12 col-sm-12 col-md-12 text-center">
-                  <button type="submit" class="btn btn-primary">Submit</button>
-              </div>
-          </div>
-          {!! Form::close() !!}
-        </div>
-      </div>
+<div class="container ui-form-page">
+  <x-form.page-header icon="fa-plus" title="New Role" :back-url="route('roles.index')" />
+
+  <form action="{{ route('roles.store') }}" method="POST">
+    @csrf
+    @include('auth.roles._form')
+    <div class="ui-form-actions d-grid d-md-flex justify-content-md-end gap-2 mb-4">
+      <button type="submit" class="btn ui-btn-cta"><i class="fas fa-check me-1"></i> Save Role</button>
     </div>
-  </div>
+  </form>
 </div>
 @endsection
+
 @section('script')
 <script>
-$('#checkAll').click(function () {    
-  $('input:checkbox').prop('checked', this.checked);    
-});
+  $(function () {
+    function refreshGroupCheckbox($group) {
+      const $permissions = $group.find('[data-permission]');
+      $group.find('[data-select-group]').prop('checked', $permissions.length > 0 && $permissions.filter(':checked').length === $permissions.length);
+    }
+
+    function refreshSelectAll() {
+      const $permissions = $('[data-permission]');
+      $('#select_all_permissions').prop('checked', $permissions.length > 0 && $permissions.filter(':checked').length === $permissions.length);
+    }
+
+    $('[data-permission-group]').each(function () { refreshGroupCheckbox($(this)); });
+    refreshSelectAll();
+
+    $('#select_all_permissions').on('change', function () {
+      $('[data-permission], [data-select-group]').prop('checked', this.checked);
+    });
+
+    $('[data-select-group]').on('change', function () {
+      $(this).closest('[data-permission-group]').find('[data-permission]').prop('checked', this.checked);
+      refreshSelectAll();
+    });
+
+    $('[data-permission]').on('change', function () {
+      refreshGroupCheckbox($(this).closest('[data-permission-group]'));
+      refreshSelectAll();
+    });
+  });
 </script>
+@endsection
+
+@section('style')
+  <link rel="stylesheet" href="{{ asset('css/ui-form-design.css') }}">
 @endsection

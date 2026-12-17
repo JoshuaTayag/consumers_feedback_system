@@ -1,63 +1,19 @@
 @extends('layouts.app')
 
-
 @section('content')
+<div class="container ui-form-page">
+  <x-form.page-header icon="fa-user-plus" title="New User" :back-url="route('users.index')" subtitle="The user can log in right away with this email and password." />
 
-<div class="container">
-  <div class="row justify-content-center">
-    <div class="col-lg-12">
-      <div class="card">
-        <div class="card-header">
-          <div class="row align-items-center">
-              <div class="col-lg-6">
-                  <span class="mb-0 align-middle fs-3">Create New User</span>
-              </div>
-              <div class="col-lg-6 text-end">
-                <a class="btn btn-primary" href="{{ route('users.index') }}"> Back </a>
-              </div>
-          </div>
-        </div>
-        <div class="card-body">
-          {!! Form::open(array('route' => 'userStore','method'=>'POST')) !!}
-          <div class="row">
-              <div class="col-xs-12 col-sm-12 col-md-12 mb-2">
-                  <div class="form-group">
-                      <strong>User Name:</strong>
-                      {!! Form::text('name', null, array('placeholder' => 'Name','class' => 'form-control')) !!}
-                  </div>
-              </div>
-              <div class="col-xs-12 col-sm-12 col-md-12 mb-2">
-                  <div class="form-group">
-                      <strong>Email:</strong>
-                      {!! Form::text('email', null, array('placeholder' => 'Email','class' => 'form-control')) !!}
-                  </div>
-              </div>
-              <div class="col-xs-12 col-sm-12 col-md-12 mb-2">
-                  <div class="form-group">
-                      <strong>Password:</strong>
-                      {!! Form::password('password', array('placeholder' => 'Password','class' => 'form-control')) !!}
-                  </div>
-              </div>
-              <div class="col-xs-12 col-sm-12 col-md-12 mb-2">
-                  <div class="form-group">
-                      <strong>Confirm Password:</strong>
-                      {!! Form::password('confirm-password', array('placeholder' => 'Confirm Password','class' => 'form-control')) !!}
-                  </div>
-              </div>
-              <div class="col-xs-12 col-sm-12 col-md-12 mb-2">
-                  <div class="form-group">
-                      <strong>Role:</strong>
-                      {!! Form::select('roles[]', $roles,[], array('class' => 'form-control')) !!}
-                  </div>
-              </div>
-              <div class="col-xs-12 col-sm-12 col-md-12 text-center">
-                  <button type="submit" class="btn btn-primary">Submit</button>
-              </div>
-          </div>
-          {!! Form::close() !!}
-        </div>
-      </div>
+  <form action="{{ route('userStore') }}" method="POST" autocomplete="off">
+    @csrf
+    @include('users._form')
+    <div class="ui-form-actions d-grid d-md-flex justify-content-md-end gap-2 mb-4">
+      <button type="submit" class="btn ui-btn-cta"><i class="fas fa-check me-1"></i> Save User</button>
     </div>
-  </div>
+  </form>
 </div>
+@endsection
+
+@section('style')
+  <link rel="stylesheet" href="{{ asset('css/ui-form-design.css') }}">
 @endsection

@@ -108,7 +108,7 @@
                     </ul> --}}
                     @auth
                         @if(Auth::user()->hasRole('Consumer'))
-                            <a class="dropdown-item" href="{{ route('roles.index') }}">E-Pre Membership Seminar</a>
+                            <a class="dropdown-item" href="{{ route('online.pms') }}">E-Pre Membership Seminar</a>
                         @else
                             <a href="{{route('home')}}" class="pr-3">
                                 <img src="{{asset('images/logo.png')}}" style="width: 50px" alt="...">
@@ -126,24 +126,24 @@
                           </div>
                       </li>
                         @auth
-                            @if(Auth::user()->hasRole('Admin'))
+                            @canany(['user-list', 'user-create', 'user-edit', 'user-delete', 'employee-list', 'employee-create', 'employee-edit', 'employee-delete', 'role-list', 'role-create', 'role-edit', 'role-delete'])
                                 <li class="nav-item dropdown">
                                     <a id="navbarManagementDropdown" class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false" v-pre>
                                         MANAGEMENT
                                     </a>
                                     <ul class="dropdown-menu" aria-labelledby="navbarManagementDropdown">
-                                        <li>
-                                            <a class="dropdown-item" href="{{ route('users.index') }}">USER</a>
-                                        </li>
-                                        <li>
-                                            <a class="dropdown-item" href="{{ route('employee.index') }}">EMPLOYEE</a>
-                                        </li>
-                                        <li>
-                                            <a class="dropdown-item" href="{{ route('roles.index') }}">ROLES</a>
-                                        </li>
+                                        @canany(['user-list', 'user-create', 'user-edit', 'user-delete'])
+                                            <li><a class="dropdown-item" href="{{ route('users.index') }}">USER</a></li>
+                                        @endcanany
+                                        @canany(['employee-list', 'employee-create', 'employee-edit', 'employee-delete'])
+                                            <li><a class="dropdown-item" href="{{ route('employee.index') }}">EMPLOYEE</a></li>
+                                        @endcanany
+                                        @canany(['role-list', 'role-create', 'role-edit', 'role-delete'])
+                                            <li><a class="dropdown-item" href="{{ route('roles.index') }}">ROLES</a></li>
+                                        @endcanany
                                     </ul>
                                 </li>
-                            @endif
+                            @endcanany
                         @endauth
                         <!-- Authentication Links -->
                         @guest
@@ -153,11 +153,6 @@
                                 </li>
                             @endif
 
-                            @if (Route::has('register'))
-                                <li class="nav-item">
-                                    <a class="nav-link" href="{{ route('register') }}">{{ __('Register') }}</a>
-                                </li>
-                            @endif
                         @else
                             <li class="nav-item dropdown">
                                 <a id="navbarDropdown" class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false" v-pre>

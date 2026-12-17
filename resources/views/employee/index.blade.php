@@ -1,49 +1,72 @@
 @extends('layouts.app')
 
-
 @section('content')
 <div class="container">
-  <div class="row justify-content-center">
-      <div class="col-lg-12">
-          <div class="card">
-            <div class="card-header">
-              <div class="row align-items-center">
-                  <div class="col-lg-6">
-                      <span class="mb-0 align-middle fs-3">Employees Management</span>
-                  </div>
-                  <div class="col-lg-6 text-end">
-                    <a class="btn btn-success" href="{{ route('employee.create') }}"> Create New Employee </a>
-                  </div>
-              </div>
-            </div>
-            <div class="card-body">
-              <table class="table table-bordered">
-                <tr>
-                  <th>No</th>
-                  <th>Email</th>
-                  <th>Full Name</th>
-                  <th>Position</th>
-                  <th width="280px">Action</th>
-                </tr>
-                @foreach ($data as $key => $employee)
-                 <tr>
-                   <td>{{ $loop->iteration }}</td>
-                   <td>{{ $employee->user->email }}</td>
-                   <td>{{ $employee->prefix }} {{ $employee->first_name }} {{ $employee->middle_name }} {{ $employee->last_name }} {{ $employee->suffix }}</td>
-                   <td>{{ $employee->position  }}</td>
-                   <td>
-                      <a class="btn btn-primary" href="{{ route('employee.edit',$employee->id) }}">Edit</a>
-                       {!! Form::open(['method' => 'DELETE','route' => ['employee.destroy', $employee->id],'style'=>'display:inline']) !!}
-                           {!! Form::submit('Delete', ['class' => 'btn btn-danger']) !!}
-                       {!! Form::close() !!}
-                   </td>
-                 </tr>
-                @endforeach
-               </table>
-               <div id="pagination">{{ $data->links() }}</div>
-            </div>
-          </div>
-      </div>
-  </div>
+  <x-list.card title="Employees" icon="fa-id-badge" :paginator="$employees">
+    <x-slot:actions>
+      @can('employee-create')
+        <a class="btn btn-success btn-sm" href="{{ route('employee.create') }}"><i class="fas fa-plus"></i> New Employee</a>
+      @endcan
+    </x-slot:actions>
+
+    <x-slot:filters>
+      <x-list.search :action="route('employee.index')" :value="$searchText" placeholder="Name, position or login email"
+                     :clear-url="route('employee.index')" :is-filtered="$searchText !== ''" />
+    </x-slot:filters>
+
+    <div class="table-responsive">
+      <table class="table table-hover align-middle">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th class="d-none d-md-table-cell">Login</th>
+            <th class="d-none d-sm-table-cell">Position</th>
+            <th class="text-center">Signature</th>
+            <th class="text-center">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @forelse ($employees as $employee)
+            <tr>
+              <td>
+                <div class="fw-semibold">{{ $employee->full_name }}</div>
+                <div class="small text-muted d-sm-none">{{ $employee->position }}</div>
+              </td>
+              <td class="d-none d-md-table-cell text-break">
+                {{ $employee->user?->email ?? '—' }}
+                @if ($employee->user?->trashed())
+                  <span class="badge bg-danger">Deactivated</span>
+                @endif
+              </td>
+              <td class="d-none d-sm-table-cell">{{ $employee->position ?: '—' }}</td>
+              <td class="text-center">
+                @if ($employee->hasSignature())
+                  <a href="{{ route('employee.signature', $employee) }}" target="_blank" rel="noopener" title="View signature"><i class="fas fa-signature text-success"></i></a>
+                @else
+                  <span class="badge bg-warning text-dark">Missing</span>
+                @endif
+              </td>
+              <td>
+                <div class="list-actions">
+                  @can('employee-edit')
+                    <a class="btn btn-sm btn-outline-warning" href="{{ route('employee.edit', $employee) }}" title="Edit"><i class="fas fa-edit"></i></a>
+                  @endcan
+                  @can('employee-delete')
+                    <form method="POST" action="{{ route('employee.destroy', $employee) }}" data-delete-confirmation="Employee" data-record-name="{{ $employee->full_name }}">
+                      @csrf
+                      @method('DELETE')
+                      <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete"><i class="fas fa-trash"></i></button>
+                    </form>
+                  @endcan
+                </div>
+              </td>
+            </tr>
+          @empty
+            <x-list.empty-row colspan="5" message="No employees found." />
+          @endforelse
+        </tbody>
+      </table>
+    </div>
+  </x-list.card>
 </div>
 @endsection

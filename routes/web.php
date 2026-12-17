@@ -22,6 +22,10 @@ use App\Http\Controllers\Membership\MembershipController;
 use App\Http\Controllers\Membership\PreMembershipController;
 use App\Http\Controllers\Meter;
 use App\Http\Controllers\Pending;
+use App\Http\Controllers\UserManagement\ChangePasswordController;
+use App\Http\Controllers\UserManagement\EmployeeController;
+use App\Http\Controllers\UserManagement\RoleController;
+use App\Http\Controllers\UserManagement\UserController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -35,7 +39,8 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
-Auth::routes(['verify' => true]);
+// Accounts are created by an admin on the Users page; there is no public sign-up.
+Auth::routes(['verify' => true, 'register' => false]);
 
 Route::group(['middleware' => 'auth'], function () {
     Route::get('/', function () {
@@ -47,13 +52,10 @@ Route::group(['middleware' => 'auth'], function () {
         // }
     });
 
-
-
     Route::get('/home', [App\Http\Controllers\HomeController::class, 'index'])->name('home');
 
-    Route::get('change-password', [App\Http\Controllers\Auth\UserController::class, 'showChangePasswordForm'])->name('changePasswordForm');
-    Route::put('change-password', [App\Http\Controllers\Auth\UserController::class, 'changePassword'])->name('changePassword');
-
+    Route::get('change-password', [ChangePasswordController::class, 'edit'])->name('changePasswordForm');
+    Route::put('change-password', [ChangePasswordController::class, 'update'])->name('changePassword');
 
     // membership
     Route::resource('membership', MembershipController::class)->except('show');
@@ -67,19 +69,19 @@ Route::group(['middleware' => 'auth'], function () {
     Route::delete('pre-membership/{preMembership}', [PreMembershipController::class, 'destroy'])->name('preMembershipDestroy');
 
     // roles and permissions
-    Route::resource('roles', App\Http\Controllers\Auth\RoleController::class);
+    Route::resource('roles', RoleController::class)->except('show');
 
-    // users routes
-    Route::get('users', [App\Http\Controllers\Auth\UserController::class, 'index'])->name('users.index');
-    Route::get('users/create', [App\Http\Controllers\Auth\UserController::class, 'create'])->name('users.create');
-    Route::post('users', [App\Http\Controllers\Auth\UserController::class, 'store'])->name('userStore');
-    Route::get('users/{id}/edit', [App\Http\Controllers\Auth\UserController::class, 'edit'])->name('users.edit');
-    Route::put('users/update/{id}', [App\Http\Controllers\Auth\UserController::class, 'update'])->name('userUpdate');
-    Route::post('users/{id}/toggle-status', [App\Http\Controllers\Auth\UserController::class, 'toggleStatus'])->name('users.toggleStatus');
-    Route::delete('users/{id}', [App\Http\Controllers\Auth\UserController::class, 'destroy'])->name('userDestroy');
+    // users (deactivated users can still be opened and edited)
+    Route::get('users', [UserController::class, 'index'])->name('users.index');
+    Route::get('users/create', [UserController::class, 'create'])->name('users.create');
+    Route::post('users', [UserController::class, 'store'])->name('userStore');
+    Route::get('users/{user}/edit', [UserController::class, 'edit'])->name('users.edit')->withTrashed();
+    Route::put('users/update/{user}', [UserController::class, 'update'])->name('userUpdate')->withTrashed();
+    Route::post('users/{user}/toggle-status', [UserController::class, 'toggleStatus'])->name('users.toggleStatus')->withTrashed();
 
     // employees
-    Route::resource('employee', App\Http\Controllers\EmployeeController::class);
+    Route::get('employee/{employee}/signature', [EmployeeController::class, 'signature'])->name('employee.signature');
+    Route::resource('employee', EmployeeController::class)->except('show');
 
     // roles and permissions
     Route::resource('teller', App\Http\Controllers\PowerBill\TellerController::class);
