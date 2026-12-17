@@ -88,7 +88,7 @@
                                 </div>
                                 <div class="row mb-3">
                                     <div class="col-md-10 mx-auto">
-                                        <span class="text-muted">Login to continue | <a href="{{ route('register') }}">I don't have an account</a></span>
+                                        <span class="text-muted">Login to continue. No account yet? Ask an administrator.</span>
                                     </div>
                                 </div>
                                 <form method="POST" action="{{ route('login') }}">

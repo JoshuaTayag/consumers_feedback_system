@@ -220,8 +220,8 @@
       <tr>
         <td style="border: none; width:33%; position: relative;">
           <p class="text-center">Requested By:</p> <br>
-          @if($materialRequisitionForm->requester?->employee?->signature_path)
-            <img src="{{ $materialRequisitionForm->requester->employee->signature_path }}" alt="" class="img-signature">
+          @if($requesterSignatureFile = $materialRequisitionForm->requester?->employee?->signatureFilePath())
+            <img src="{{ $requesterSignatureFile }}" alt="" class="img-signature">
           @endif
           <h4 class="text-center" style="position: relative; text-decoration: underline;">
             &nbsp;&nbsp;&nbsp;&nbsp;{{$materialRequisitionForm->requested_name}}&nbsp;&nbsp;&nbsp;&nbsp;
@@ -232,8 +232,8 @@
         </td>
         <td style="border: none; width:33%; position: relative;">
           <p class="text-center">Approved By:</p> <br>
-            @if($materialRequisitionForm->approver?->employee?->signature_path)
-              <img src="{{ $materialRequisitionForm->approver->employee->signature_path }}" alt="" class="img-signature">
+            @if($approverSignatureFile = $materialRequisitionForm->approver?->employee?->signatureFilePath())
+              <img src="{{ $approverSignatureFile }}" alt="" class="img-signature">
             @endif
           <h4 class="text-center" style="position: relative; text-decoration: underline;">
             &nbsp;&nbsp;&nbsp;&nbsp;{{$materialRequisitionForm->approved_name}}&nbsp;&nbsp;&nbsp;&nbsp;

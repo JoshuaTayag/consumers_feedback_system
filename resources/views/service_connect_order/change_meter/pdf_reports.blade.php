@@ -307,7 +307,7 @@
           </tr>
           <tr>
                 <td class="signature-image">
-                    @include('service_connect_order.change_meter.partials.report_signature_image', ['signaturePath' => $contractor?->signature_path])
+                    @include('service_connect_order.change_meter.partials.report_signature_image', ['signatureFile' => filled($contractor?->signature_path) ? public_path($contractor->signature_path) : null])
                 </td>
             </tr>
           <tr>
@@ -335,15 +335,15 @@
             <!-- Signatures -->
             <tr>
                 <td class="signature-image">
-                    @include('service_connect_order.change_meter.partials.report_signature_image', ['signaturePath' => $checkedBy?->signature_path])
+                    @include('service_connect_order.change_meter.partials.report_signature_image', ['signatureFile' => $checkedBy?->signatureFilePath()])
                 </td>
 
                 <td class="signature-image">
-                    @include('service_connect_order.change_meter.partials.report_signature_image', ['signaturePath' => $notedBy?->signature_path])
+                    @include('service_connect_order.change_meter.partials.report_signature_image', ['signatureFile' => $notedBy?->signatureFilePath()])
                 </td>
 
                 <td class="signature-image">
-                    @include('service_connect_order.change_meter.partials.report_signature_image', ['signaturePath' => $approvedBy?->signature_path])
+                    @include('service_connect_order.change_meter.partials.report_signature_image', ['signatureFile' => $approvedBy?->signatureFilePath()])
                 </td>
             </tr>
 
