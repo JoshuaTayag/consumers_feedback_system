@@ -109,31 +109,23 @@
   <hr class="yellow">
   
   <div class="div" style="margin-top: 30px;">
-    @if($requests['status_type'] == null)
-      <h3 class="text-center">
-        Number of Registered and Delisted Marginalized End-Users
-      </h3>
-
-    @elseif($requests['status_type'] == 1)
-      <h3 class="text-center">
+    <h3 class="text-center">
+      @if ($statusType === \App\Models\Lifeline::STATUS_APPROVED)
         Number of Registered Marginalized End-Users
-      </h3>
-
-    @elseif($requests['status_type'] == 2)
-      <h3 class="text-center">
+      @elseif ($statusType === \App\Models\Lifeline::STATUS_UNTAGGED)
         Number of Delisted End-Users
-      </h3>
-    @endif
+      @else
+        Number of Registered and Delisted Marginalized End-Users
+      @endif
+    </h3>
   </div>
   <div class="div" style="margin-top: 10px;">
-    @if($requests['district'] && $requests['municipality'])
-      <h3 class="text-center">
-        For {{$district_name[0]}} municipality of {{$municipality_name[0]}}
-      </h3>
-    @elseif($requests['district'] && !$requests['municipality'])
-      <h3 class="text-center">
-        For {{$district_name[0]}}
-      </h3>
+    @if ($districtName && $municipalityName)
+      <h3 class="text-center">For {{ $districtName }} municipality of {{ $municipalityName }}</h3>
+    @elseif ($districtName)
+      <h3 class="text-center">For {{ $districtName }}</h3>
+    @elseif ($municipalityName)
+      <h3 class="text-center">For the municipality of {{ $municipalityName }}</h3>
     @endif
   </div>
 
@@ -148,14 +140,14 @@
       </thead>
       <tbody>
         <tr>
-          <td>From: {{ date('M d, Y', strtotime($requests['date_from'])) }} To: {{ date('M d, Y', strtotime($requests['date_to'])) }}</td>
-          <td>{{$four_ps_count}}</td>
-          <td>{{$non_four_ps_count}}</td>
+          <td>From: {{ \Carbon\Carbon::parse($dateFrom)->format('M d, Y') }} To: {{ \Carbon\Carbon::parse($dateTo)->format('M d, Y') }}</td>
+          <td>{{ $fourPsCount }}</td>
+          <td>{{ $nonFourPsCount }}</td>
           
         </tr>
         <tr>
           <td>Grand Total</td>
-          <td colspan="2">{{$four_ps_count + $non_four_ps_count}}</td>
+          <td colspan="2">{{ $fourPsCount + $nonFourPsCount }}</td>
           
         </tr>
       </tbody>

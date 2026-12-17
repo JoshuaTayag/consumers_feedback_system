@@ -11,6 +11,11 @@ use App\Http\Controllers\Electrician\ElectricianComplaintController;
 use App\Http\Controllers\Electrician\ElectricianController;
 use App\Http\Controllers\Electrician\ElectricianLookupController;
 use App\Http\Controllers\Electrician\ElectricianReportController;
+use App\Http\Controllers\Lifeline\LifelineApprovalController;
+use App\Http\Controllers\Lifeline\LifelineCertificateController;
+use App\Http\Controllers\Lifeline\LifelineController;
+use App\Http\Controllers\Lifeline\LifelineLookupController;
+use App\Http\Controllers\Lifeline\LifelineReportController;
 use App\Http\Controllers\MaterialRequisitionForm;
 use App\Http\Controllers\Meter;
 use App\Http\Controllers\Pending;
@@ -151,17 +156,16 @@ Route::group(['middleware' => 'auth'], function () {
     Route::resource('change-meter-lead-contractor', App\Http\Controllers\ChangeMeter\ChangeMeterLeadContractorController::class)->except('show');
 
     // lifeline
-    Route::resource('lifeline', App\Http\Controllers\LifelineController::class);
-    Route::post('lifeline-store-non-poor', [App\Http\Controllers\LifelineController::class, 'storeNonPoor'])->name('lifeline.store.non_poor');
-    Route::get('fetch-accounts-records', [App\Http\Controllers\LifelineController::class, 'getAccountDetailsNotExisting'])->name('fetchAccounts');
-    Route::get('lifeline-approval', [App\Http\Controllers\LifelineController::class, 'approveLifelineIndex'])->name('approvedLifelineIndex');
-    Route::put('lifeline-approval/{id}', [App\Http\Controllers\LifelineController::class, 'approveLifeline'])->name('LifelineUpdate');
-    Route::put('lifeline-approval', [App\Http\Controllers\LifelineController::class, 'approveLifelineMultiple'])->name('LifelineMassUpdate');
-    Route::get('lifeline-generate-pdf/{id}', [App\Http\Controllers\LifelineController::class, 'lifelineCoverageCertificate'])->name('lifelineCoverageCertificate');
-    Route::get('lifeline-report', [App\Http\Controllers\LifelineController::class, 'lifelineReport'])->name('lifeline.report');
-    Route::get('lifeline-report-generate', [App\Http\Controllers\LifelineController::class, 'lifelineGenerateReport'])->name('lifeline.generate.report');
-    Route::get('fetch-lifelines', [App\Http\Controllers\LifelineController::class, 'fetchLifelineApplication'])->name('fetchLifelineApplication');
-    Route::get('upload-lifelines', [App\Http\Controllers\LifelineController::class, 'uploadLifeline'])->name('uploadLifeline');
+    Route::resource('lifeline', LifelineController::class)->except('show');
+    Route::get('fetch-accounts-records', [LifelineLookupController::class, 'accounts'])->name('fetchAccounts');
+    Route::get('lifeline-approval', [LifelineApprovalController::class, 'pendingList'])->name('approvedLifelineIndex');
+    Route::post('lifeline/{lifeline}/approve', [LifelineApprovalController::class, 'approve'])->name('lifeline.approve');
+    Route::post('lifeline/{lifeline}/untag', [LifelineApprovalController::class, 'untag'])->name('lifeline.untag');
+    Route::post('lifeline-approve-selected', [LifelineApprovalController::class, 'approveSelected'])->name('lifeline.approve.selected');
+    Route::post('upload-lifelines', [LifelineApprovalController::class, 'approveAllPending'])->name('uploadLifeline');
+    Route::get('lifeline-generate-pdf/{lifeline}', LifelineCertificateController::class)->name('lifelineCoverageCertificate');
+    Route::get('lifeline-report', [LifelineReportController::class, 'index'])->name('lifeline.report');
+    Route::get('lifeline-report-generate', [LifelineReportController::class, 'pdf'])->name('lifeline.generate.report');
 
     // Strucutures
     Route::resource('structure', App\Http\Controllers\PowerHouse\DataManagement\Warehousing\StructureController::class)->except('show');

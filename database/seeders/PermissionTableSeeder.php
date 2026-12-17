@@ -42,6 +42,7 @@ class PermissionTableSeeder extends Seeder
             'lifeline-create',
             'lifeline-edit',
             'lifeline-delete',
+            'lifeline-approve',
 
             'material-requisition-form-list',
             'material-requisition-form-create',

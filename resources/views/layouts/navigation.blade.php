@@ -43,9 +43,7 @@
               </li>
             </ul>
           </li>
-          {{-- <li>
-            <a class="dropdown-item" href="{{ route('lifeline.index') }}">APPLY FOR LIFELINE</a>
-          </li> --}}
+          @canany(['lifeline-list', 'lifeline-create', 'lifeline-edit', 'lifeline-delete', 'lifeline-approve'])
           <li>
             <a class="dropdown-item" href="#">LIFELINE &raquo; </a>
             <ul class="dropdown-menu dropdown-submenu">
@@ -57,6 +55,7 @@
               </li>
             </ul>
           </li>
+          @endcanany
           @canany(['electrician-list', 'electrician-create', 'electrician-edit', 'electrician-delete'])
           <li>
             <a class="dropdown-item" href="#">BRGY ELECTRICIANS &raquo; </a>
