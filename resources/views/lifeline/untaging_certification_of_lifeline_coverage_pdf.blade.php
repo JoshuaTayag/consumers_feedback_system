@@ -99,7 +99,7 @@
       This is to certify and verify that the Lifeline Rate granted to <span class="text-underline">{{$data->first_name}} {{$data->middle_name}} {{$data->last_name}}</span> with residence at 
       <span class="text-underline"> {{ $data->district->district_name }}, {{ $data->street ? $data->street.', ' : null  }} {{ $data->house_no_zone_purok_sitio ? $data->house_no_zone_purok_sitio.', ' : null  }} {{ $data->barangay ? "Brgy. ".$data->barangay->barangay_name.', ' : null }} {{ $data->municipality->municipality_name }}, Leyte, {{ $data->postal_code }}   </span>
       and with a Certification of Lifeline Coverage issued on <span class="text-underline">{{ date('F d, Y', strtotime($data->date_of_application)) }}</span>, has been un-tagged 
-      by Leyte V Electric Cooperative, Inc. (LEYECO V) as of <span class="text-underline">{{ date('F d, Y', strtotime($data->dis_approved_date)) }}</span> in view of the marginalized end-user's transfer of residence. 
+      by Leyte V Electric Cooperative, Inc. (LEYECO V) as of <span class="text-underline">{{ $data->untaggedOn()?->format('F d, Y') }}</span> in view of the marginalized end-user's transfer of residence. 
     </p>
 
     <p> 
