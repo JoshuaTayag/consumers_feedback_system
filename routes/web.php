@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Billing\LedgerController;
 use App\Http\Controllers\ChangeMeter;
 use App\Http\Controllers\DataManagement\AreaController;
 use App\Http\Controllers\DataManagement\BarangayController;
@@ -43,14 +44,7 @@ use Illuminate\Support\Facades\Route;
 Auth::routes(['verify' => true, 'register' => false]);
 
 Route::group(['middleware' => 'auth'], function () {
-    Route::get('/', function () {
-        // if(Auth::user()->hasRole('Consumer')){
-        //     return view('consumer.dashboard');
-        // }
-        // else{
-        return view('home');
-        // }
-    });
+    Route::get('/', [App\Http\Controllers\HomeController::class, 'index']);
 
     Route::get('/home', [App\Http\Controllers\HomeController::class, 'index'])->name('home');
 
@@ -214,9 +208,8 @@ Route::group(['middleware' => 'auth'], function () {
     // Route::resource('signatory', App\Http\Controllers\SignatoryController::class);
 
     // LEDGER
-    Route::get('ledger', [App\Http\Controllers\AccountLedgerController::class, 'indexLedger'])->name('ledger.index');
-    Route::get('ledger/search', [App\Http\Controllers\AccountLedgerController::class, 'searchLedger'])->name('ledger.search');
-    Route::get('fetch-accounts-records-by-name', [App\Http\Controllers\AccountLedgerController::class, 'getAccountName'])->name('getAccountName');
+    Route::get('ledger', [LedgerController::class, 'index'])->name('ledger.index');
+    Route::get('ledger/search', [LedgerController::class, 'legacySearch'])->name('ledger.search');
 
     // POWER BILL
     Route::resource('change-meter-request-transact', App\Http\Controllers\ChangeMeterRequestTransactionController::class);

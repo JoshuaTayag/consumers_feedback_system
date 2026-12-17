@@ -15,10 +15,10 @@ return [
     */
 
     'microsoft_graph' => [
-        'client_id'     => env('MICROSOFT_GRAPH_CLIENT_ID'),
+        'client_id' => env('MICROSOFT_GRAPH_CLIENT_ID'),
         'client_secret' => env('MICROSOFT_GRAPH_CLIENT_SECRET'),
-        'tenant_id'     => env('MICROSOFT_GRAPH_TENANT_ID'),
-        'user_email'    => env('MICROSOFT_GRAPH_USER_EMAIL'),
+        'tenant_id' => env('MICROSOFT_GRAPH_TENANT_ID'),
+        'user_email' => env('MICROSOFT_GRAPH_USER_EMAIL'),
     ],
 
     'mailgun' => [
@@ -40,6 +40,11 @@ return [
 
     'auth' => [
         'bearer_token' => env('AUTH_BEARER_TOKEN'),
+    ],
+
+    // Browser key for the ledger map. Read here (not with env() in a page) so it still works when the config is cached.
+    'google_maps' => [
+        'key' => env('GOOGLE_MAPS_API_KEY'),
     ],
 
 ];

@@ -177,7 +177,7 @@
           <div class="cmd-request-grid">
             <div class="cmd-request-row"><span class="cmd-label">Control No.</span><span class="cmd-value fw-bold">{{$changeMeterRequest->control_no}}</span></div>
             <div class="cmd-request-row"><span class="cmd-label">Name</span><span class="cmd-value">{{$changeMeterRequest->last_name.', '.$changeMeterRequest->first_name}}</span></div>
-            <div class="cmd-request-row"><span class="cmd-label">Account</span><span class="cmd-value"><a style="text-decoration: none;" target="_blank" href="{{ route('ledger.search', ['account_no' => $changeMeterRequest->account_number]) }}">{{ substr($changeMeterRequest->account_number, 0, 2) }}-{{ substr($changeMeterRequest->account_number, 2, 4) }}-{{ substr($changeMeterRequest->account_number, 6, 4) }}</a></span></div>
+            <div class="cmd-request-row"><span class="cmd-label">Account</span><span class="cmd-value"><a style="text-decoration: none;" target="_blank" href="{{ route('ledger.index', ['account' => $changeMeterRequest->account_number]) }}">{{ substr($changeMeterRequest->account_number, 0, 2) }}-{{ substr($changeMeterRequest->account_number, 2, 4) }}-{{ substr($changeMeterRequest->account_number, 6, 4) }}</a></span></div>
             <div class="cmd-request-row"><span class="cmd-label">Process Date</span><span class="cmd-value">{{ date('F d, Y', strtotime($changeMeterRequest->created_at)) }}</span></div>
             <div class="cmd-request-row"><span class="cmd-label">Area</span><span class="cmd-value">{{ $changeMeterRequest->area?->name }}</span></div>
             <div class="cmd-request-row"><span class="cmd-label">Address</span><span class="cmd-value">{{$changeMeterRequest->address}}</span></div>

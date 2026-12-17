@@ -50,6 +50,15 @@ class Electrician extends Model implements Auditable
     /** An accreditation is valid for one year from the date of application. */
     private const DAYS_BEFORE_EXPIRY_WARNING = 330;
 
+    public const VALIDITY_EXPIRED = 'expired';
+
+    public const VALIDITY_EXPIRING_SOON = 'expiring_soon';
+
+    public const VALIDITY_FILTER_LABELS = [
+        self::VALIDITY_EXPIRED => 'Expired',
+        self::VALIDITY_EXPIRING_SOON => 'Expiring soon',
+    ];
+
     protected $table = 'barangay_electricians';
 
     protected $fillable = [
@@ -112,6 +121,27 @@ class Electrician extends Model implements Auditable
     {
         return $this->belongsToMany(ElectricianActivity::class, 'electrician_attendance', 'electrician_id', 'activity_id')
             ->withTimestamps();
+    }
+
+    /**
+     * Approved accreditations that have expired, or that expire soon (the yellow ones on the
+     * list: more than 330 days since the application, not yet a year).
+     */
+    public function scopeWithValidity(Builder $query, string $validity): Builder
+    {
+        $oneYearAgo = now()->subYear()->toDateString();
+
+        return $query
+            ->where('application_status', self::STATUS_APPROVED)
+            ->when($validity === self::VALIDITY_EXPIRED, fn ($validityQuery) => $validityQuery->whereDate('date_of_application', '<', $oneYearAgo))
+            ->when($validity === self::VALIDITY_EXPIRING_SOON, fn ($validityQuery) => $validityQuery
+                ->whereDate('date_of_application', '>=', $oneYearAgo)
+                ->whereDate('date_of_application', '<', now()->subDays(self::DAYS_BEFORE_EXPIRY_WARNING)->toDateString()));
+    }
+
+    public function scopeExpiringSoon(Builder $query): Builder
+    {
+        return $query->withValidity(self::VALIDITY_EXPIRING_SOON);
     }
 
     public function scopeApproved(Builder $query): Builder
