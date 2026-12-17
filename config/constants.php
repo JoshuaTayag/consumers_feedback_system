@@ -35,11 +35,11 @@
             ],
             [
                 "id" => 3,
-                "status_name" => "Canceled/Deceased"
+                "status_name" => "Cancelled/Deceased"
             ],
             [
                 "id" => 4,
-                "status_name" => "Waived/Transferred"
+                "status_name" => "Waive/Transferred"
             ]
         ],
 

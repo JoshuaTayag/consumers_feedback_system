@@ -17,6 +17,9 @@ use App\Http\Controllers\Lifeline\LifelineController;
 use App\Http\Controllers\Lifeline\LifelineLookupController;
 use App\Http\Controllers\Lifeline\LifelineReportController;
 use App\Http\Controllers\MaterialRequisitionForm;
+use App\Http\Controllers\Membership\ConsumerSeminarController;
+use App\Http\Controllers\Membership\MembershipController;
+use App\Http\Controllers\Membership\PreMembershipController;
 use App\Http\Controllers\Meter;
 use App\Http\Controllers\Pending;
 use Illuminate\Support\Facades\Route;
@@ -81,27 +84,15 @@ Route::group(['middleware' => 'auth'], function () {
     Route::get('/export-online-winners', [App\Http\Controllers\AgmmController::class, 'exportOnlineWinners']);
 
     // membership
-    Route::resource('membership', 'App\Http\Controllers\MembershipController');
-    Route::get('fetch-pre-members', [App\Http\Controllers\MembershipController::class, 'fetchPreMembers'])->name('fetchPreMembers');
-    Route::get('fetch-members', [App\Http\Controllers\MembershipController::class, 'fetchMembers'])->name('fetchMembers');
+    Route::resource('membership', MembershipController::class)->except('show');
 
     // pre membership
-    Route::get('pre-membership', [App\Http\Controllers\MembershipController::class, 'preMembershipIndex'])->name('pre_membership_index');
-    Route::get('pre-membership/create', [App\Http\Controllers\MembershipController::class, 'preMembershipCreate'])->name('pre_membership_create');
-    Route::post('pre-membership', [App\Http\Controllers\MembershipController::class, 'preMembershipStore'])->name('preMembershipStore');
-    Route::get('pre-membership/{id}/edit', [App\Http\Controllers\MembershipController::class, 'preMembershipEdit'])->name('pre_membership_edit');
-    Route::put('pre-membership/update/{id}', [App\Http\Controllers\MembershipController::class, 'preMembershipUpdate'])->name('preMembershipUpdate');
-    Route::delete('pre-membership/{id}', [App\Http\Controllers\MembershipController::class, 'preMembershipDestroy'])->name('preMembershipDestroy');
-
-    // consumer online pre membership routes
-    Route::get('consumer/pre-membership/create-step-one', [App\Http\Controllers\MembershipController::class, 'consumerFirstPreMembershipIndex'])->name('consumer_pre_membership.create.step.one');
-    Route::post('consumer/pre-membership/create-step-one', [App\Http\Controllers\MembershipController::class, 'consumerFirstPreMembershipIndex'])->name('consumer_pre_membership.create.step.one.post');
-
-    Route::get('consumer/pre-membership/create-step-two', [App\Http\Controllers\MembershipController::class, 'consumerSecondPreMembershipIndex'])->name('consumer_pre_membership.create.step.two');
-    Route::post('consumer/pre-membership/create-step-two', [App\Http\Controllers\MembershipController::class, 'consumerSecondPreMembershipIndex'])->name('consumer_pre_membership.create.step.two.post');
-
-    Route::get('consumer/pre-membership/create-step-three', [App\Http\Controllers\MembershipController::class, 'consumerThirdPreMembershipIndex'])->name('consumer_pre_membership.create.step.three');
-    Route::post('consumer/pre-membership/create-step-three', [App\Http\Controllers\MembershipController::class, 'consumerThirdPreMembershipIndex'])->name('consumer_pre_membership.create.step.three.post');
+    Route::get('pre-membership', [PreMembershipController::class, 'index'])->name('pre_membership_index');
+    Route::get('pre-membership/create', [PreMembershipController::class, 'create'])->name('pre_membership_create');
+    Route::post('pre-membership', [PreMembershipController::class, 'store'])->name('preMembershipStore');
+    Route::get('pre-membership/{preMembership}/edit', [PreMembershipController::class, 'edit'])->name('pre_membership_edit');
+    Route::put('pre-membership/update/{preMembership}', [PreMembershipController::class, 'update'])->name('preMembershipUpdate');
+    Route::delete('pre-membership/{preMembership}', [PreMembershipController::class, 'destroy'])->name('preMembershipDestroy');
 
     // roles and permissions
     Route::resource('roles', App\Http\Controllers\Auth\RoleController::class);
@@ -290,6 +281,6 @@ Route::group(['middleware' => 'auth'], function () {
     Route::get('change-meter-request-slip-report', [App\Http\Controllers\ChangeMeter\ChangeMeterRequestSlipReportController::class, 'filters'])->name('change-meter-request-slip.viewReport');
 });
 
-Route::get('online-pre-membership', [App\Http\Controllers\MembershipController::class, 'onlineSeminarQuestionare'])
+Route::get('online-pre-membership', ConsumerSeminarController::class)
     ->name('online.pms')
     ->middleware(['auth', 'verified']);
