@@ -47,41 +47,13 @@ Route::group(['middleware' => 'auth'], function () {
         // }
     });
 
-    Route::get('agmm/on-site/registration', [App\Http\Controllers\AgmmController::class, 'agmmRegistration'])->name('agmmRegistration');
-    Route::post('agmm/register', [App\Http\Controllers\AgmmController::class, 'agmmRegisterPost'])->name('agmmRegisterPost');
-    Route::get('agmm/qr-print/guest/{id}', [App\Http\Controllers\AgmmController::class, 'printRegistrationQRGuest'])->name('printRegistrationQRGuest');
 
-    Route::get('/raffle', [App\Http\Controllers\AgmaRaffleWinnerController::class, 'index']);
-    Route::get('/raffle/winners', [App\Http\Controllers\AgmaRaffleWinnerController::class, 'winners']);
-    Route::post('/raffle/winners', [App\Http\Controllers\AgmaRaffleWinnerController::class, 'store']);
-    Route::delete('/raffle/winners', [App\Http\Controllers\AgmaRaffleWinnerController::class, 'destroyAll']);
-    Route::delete('/raffle/winner/{id}', [App\Http\Controllers\AgmaRaffleWinnerController::class, 'destroy'])->name('raffle.winner.destroy');
-    Route::get('/raffle/winners/export', [App\Http\Controllers\AgmaRaffleWinnerController::class, 'export'])->name('raffle.winners.export');
-    Route::get('/raffle/winners/display', [App\Http\Controllers\AgmaRaffleWinnerController::class, 'display']);
-    Route::get('/raffle/consumers/export', [App\Http\Controllers\AgmaRaffleWinnerController::class, 'exportConsumersCsv'])->name('raffle.consumers.export');
 
     Route::get('/home', [App\Http\Controllers\HomeController::class, 'index'])->name('home');
 
     Route::get('change-password', [App\Http\Controllers\Auth\UserController::class, 'showChangePasswordForm'])->name('changePasswordForm');
     Route::put('change-password', [App\Http\Controllers\Auth\UserController::class, 'changePassword'])->name('changePassword');
 
-    Route::get('agmm/verify', [App\Http\Controllers\AgmmController::class, 'agmmAccounts'])->name('agmmAccounts');
-    Route::post('agmm/verify/{id}', [App\Http\Controllers\AgmmController::class, 'agmmVerifyAccount'])->name('agmmVerifyAccount');
-    Route::get('agmm/qr-print/{id}', [App\Http\Controllers\AgmmController::class, 'printRegistrationQR'])->name('printRegistrationQR');
-    Route::get('agmm/scanner', [App\Http\Controllers\AgmmController::class, 'scanQR'])->name('scanAllowanceQR');
-    Route::get('agmm/status', [App\Http\Controllers\AgmmController::class, 'statusCount'])->name('agmmStatus');
-    Route::get('agmm/raffle', [App\Http\Controllers\AgmmController::class, 'agmmRaffle'])->name('agmmRaffle');
-    Route::get('agmm-issue-transportation-allowance/{id}', [App\Http\Controllers\AgmmController::class, 'issueAllowance'])->name('issueTranspoAllowance');
-    Route::get('agmm-transportation-allowance/{id}', [App\Http\Controllers\AgmmController::class, 'getAllowance'])
-        ->middleware('auth:sanctum')
-        ->name('transpoAllowance');
-    Route::get('agmm-registration/from-preregistration/{id}', [App\Http\Controllers\AgmmController::class, 'agmmVerifyAccountFromPreReg'])
-        ->middleware('auth:sanctum')
-        ->name('verifyPreRegistration');
-    Route::get('agmm/raffle/remove/{id}', [App\Http\Controllers\AgmmController::class, 'agmmRaffleRemove'])->name('agmmRaffleRemove');
-    Route::get('agmm/online-raffle/remove/{id}', [App\Http\Controllers\AgmmController::class, 'agmmOnlineRaffleRemove'])->name('agmmOnlineRaffleRemove');
-    Route::get('/export-onsite-winners', [App\Http\Controllers\AgmmController::class, 'exportOsiteWinners']);
-    Route::get('/export-online-winners', [App\Http\Controllers\AgmmController::class, 'exportOnlineWinners']);
 
     // membership
     Route::resource('membership', MembershipController::class)->except('show');
